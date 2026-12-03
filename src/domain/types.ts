@@ -5,21 +5,25 @@
  * Do not let an LLM invent or silently overwrite manufacturer specifications.
  */
 
-export type ComponentFamily =
-  | "semiconductor"
-  | "passive"
-  | "power"
-  | "embedded-computing"
-  | "sensor"
-  | "electromechanical"
-  | "interconnect"
-  | "protection"
-  | "rf-wireless"
-  | "display-opto"
-  | "thermal"
-  | "test-measurement"
-  | "pcb-material"
-  | "other";
+/** Runtime list of families, so category schemas can be validated against it. */
+export const COMPONENT_FAMILIES = [
+  "semiconductor",
+  "passive",
+  "power",
+  "embedded-computing",
+  "sensor",
+  "electromechanical",
+  "interconnect",
+  "protection",
+  "rf-wireless",
+  "display-opto",
+  "thermal",
+  "test-measurement",
+  "pcb-material",
+  "other"
+] as const;
+
+export type ComponentFamily = (typeof COMPONENT_FAMILIES)[number];
 
 export type ComponentCategory =
   | "MOSFET"

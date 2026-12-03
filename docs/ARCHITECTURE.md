@@ -85,6 +85,8 @@ Rules have category, version, applicability conditions, required input keys, cal
 
 ## Universal specification contract
 
+Implemented for category parameters in `src/domain/schema/` (see `docs/ADDING_A_CATEGORY.md`). Parameter keys name the quantity; qualifiers live on each value.
+
 Each parameter definition should declare:
 - Stable key (e.g. `vds_max`, `rds_on_max`, `input_voltage_min`).
 - Human label and engineering definition.

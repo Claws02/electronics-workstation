@@ -1,0 +1,30 @@
+# CLAUDE.md — Circuit Intelligence Workstation
+
+Requirements-first electronics component selection workstation. React + TS + Vite, Phase 1 is TypeScript-only (no backend yet).
+
+## Verify
+- `npm run check`: type-check (`tsc -b`) and Vitest. Must pass before any commit.
+- `npm run schemas:sync`: run after editing anything in `src/domain/schema/categories/`; commit the lock and `docs/schemas/` with it.
+- `npm run build`: production build.
+
+## Map
+- `src/domain/schema/`: category schema registry (types, validate, registry, lock, dictionary, categories/).
+- `src/domain/units/dimensions.ts`: dimension → canonical unit contract.
+- `src/domain/{types,evaluate,compare}.ts`: starter record model and evaluator (to be migrated onto schemas in Task C).
+- `src/App.tsx`: UI only. No engineering logic in React components.
+
+## Rules
+- Missing data is UNKNOWN, never PASS. Absolute maximums are not design targets.
+- Parameter keys are snake_case quantities; qualifiers (min/typ/max/rec_*/abs_*/rated/nominal) go on values.
+- Published (non-draft) schema versions are immutable: add a new version instead.
+- Seed data is illustrative and must stay labelled unverified.
+- Don't jump ahead to live API / distributor integrations (Phase 3).
+
+## Task → doc
+- Current milestone/checklist: `docs/checklists/PHASE1.md`
+- Add/change a category: `docs/ADDING_A_CATEGORY.md`
+- Product brief and guardrails: `docs/CONTINUATION_PROMPT.md` (long; read sections as needed)
+- Architecture/data model: `docs/ARCHITECTURE.md`
+
+## Don't read
+- `docs/schemas/*` (generated; read the source in `categories/`), `package-lock.json`, `dist/`.

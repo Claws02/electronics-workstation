@@ -8,9 +8,9 @@
 - [ ] Replace demo seed values with source-verified records.
 
 ## Phase 1 — trustworthy domain model
-- [ ] Define category schema registry and schema versioning.
-- [ ] Add typed parameter definitions and unit dimensions.
-- [ ] Add min / typ / max / absolute-max / recommended operating qualifiers.
+- [x] Define category schema registry and schema versioning. (Task A; 7 draft schemas awaiting review)
+- [ ] Add typed parameter definitions and unit dimensions. (definitions + dimension contract done in Task A; unit conversion is Task B)
+- [ ] Add min / typ / max / absolute-max / recommended operating qualifiers. (qualifier vocabulary defined in Task A; enforced on values in Task B/C)
 - [ ] Add test conditions, temperature, tolerance, and source page/table.
 - [ ] Add lifecycle event and distributor-offer entities.
 - [ ] Add database migrations and PostgreSQL persistence.

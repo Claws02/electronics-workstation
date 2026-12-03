@@ -1,0 +1,30 @@
+{
+  "capacitor@0.1.0": {
+    "fingerprint": "1c250f533568cf14a1469b02500f",
+    "status": "draft"
+  },
+  "connector@0.1.0": {
+    "fingerprint": "0432ff30ee1684017cf5faf8e536",
+    "status": "draft"
+  },
+  "dc-dc-converter@0.1.0": {
+    "fingerprint": "01e141c48856af183302d26bdea4",
+    "status": "draft"
+  },
+  "imu@0.1.0": {
+    "fingerprint": "02e3478d4947c709b55a5fd04273",
+    "status": "draft"
+  },
+  "microcontroller@0.1.0": {
+    "fingerprint": "1850107feca528152539295c734d",
+    "status": "draft"
+  },
+  "mosfet@0.1.0": {
+    "fingerprint": "038823b34b53e9109283e9e712bd",
+    "status": "draft"
+  },
+  "motor@0.1.0": {
+    "fingerprint": "0f33f5fc4934df1b77684d7b4724",
+    "status": "draft"
+  }
+}

@@ -33,12 +33,14 @@ npm run dev
 
 Open the local URL printed by Vite.
 
-To type-check and build:
+To type-check, test, and build:
 
 ```bash
-npm run typecheck
+npm run check          # type-check + unit tests
+npm test               # unit tests only (Vitest)
 npm run build
 npm run preview
+npm run schemas:sync   # regenerate docs/schemas/ and the schema lock after editing a schema
 ```
 
 ## Project structure
@@ -48,12 +50,21 @@ src/
   components/       Reusable UI components
   data/             Demonstration seed data
   domain/
+    schema/         Versioned category schema registry (Phase 1 / Task A)
+      categories/   One file per category schema (data only)
+      __tests__/    Validator, registry, lock, and built-in schema tests
+    units/          Dimension / canonical-unit contract
     types.ts        Canonical component and requirement contracts
     evaluate.ts     Explainable candidate evaluation
     compare.ts      Normalized comparison rows
   App.tsx           Initial workstation experience
   styles.css        Responsive interface styling
+scripts/
+  sync-schemas.ts   Generates docs/schemas/ and the schema lock
 docs/
+  ADDING_A_CATEGORY.md  How to add or version a category schema
+  schemas/          Generated parameter dictionaries (do not edit)
+  checklists/       Per-phase task checklists
   ARCHITECTURE.md   System architecture and data design
   DATA_DICTIONARY.md
   ROADMAP.md
@@ -73,6 +84,10 @@ docs/
 9. Keep lifecycle, availability, price, and stock time-stamped because they change.
 10. Treat every recommendation as a candidate requiring engineering review.
 
+## Category schemas
+
+Seven draft category schemas (MOSFET, DC-DC converter, MCU, IMU, capacitor, connector, motor) define each parameter's key, definition, data type, dimension, canonical unit, allowed qualifiers, conditions, requiredness, disclosure level, and comparison semantics. Browse them in [`docs/schemas/`](docs/schemas/README.md); add or change one with [`docs/ADDING_A_CATEGORY.md`](docs/ADDING_A_CATEGORY.md).
+
 ## Next build milestone
 
-Do not add large numbers of components yet. First implement category-specific schema definitions and unit-aware requirement evaluation, then persistence and source ingestion. See `docs/ROADMAP.md`.
+Phase 1 continues with Task B (unit-aware values), then requirement evaluation, database contracts, and the DC-DC regulator journey. See `docs/checklists/PHASE1.md` and `docs/ROADMAP.md`.
