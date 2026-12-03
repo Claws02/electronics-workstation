@@ -1,5 +1,6 @@
 import type { Project } from "../../domain/design/projects";
 import type { Requirement } from "../../domain/types";
+import type { UserPartInput } from "../../domain/userParts";
 
 /**
  * On-device persistence (localStorage). Versioned so a future format change can
@@ -14,9 +15,11 @@ export interface PersistedState {
   compareIds: string[];
   /** User edits to per-category requirements (schema keys, canonical values). */
   categoryRequirements: Record<string, Requirement[]>;
+  /** Parts entered from datasheets, stored as typed text and re-validated on load. */
+  userParts: UserPartInput[];
 }
 
-export const emptyState = (): PersistedState => ({ version: STATE_VERSION, projects: [], compareIds: [], categoryRequirements: {} });
+export const emptyState = (): PersistedState => ({ version: STATE_VERSION, projects: [], compareIds: [], categoryRequirements: {}, userParts: [] });
 
 export interface LoadResult {
   state: PersistedState;
@@ -36,6 +39,11 @@ function isRequirement(v: unknown): v is Requirement {
   const num = (x: unknown) => x === undefined || (typeof x === "number" && Number.isFinite(x));
   return isRecord(v) && typeof v.paramKey === "string" && typeof v.required === "boolean" && typeof v.weight === "number" &&
     num(v.value) && num(v.min) && num(v.max) && (v.options === undefined || Array.isArray(v.options));
+}
+
+function isUserPartInput(v: unknown): v is UserPartInput {
+  return isRecord(v) && typeof v.id === "string" && typeof v.categoryId === "string" && typeof v.manufacturer === "string" &&
+    typeof v.manufacturerPartNumber === "string" && typeof v.datasheetUrl === "string" && isRecord(v.specs);
 }
 
 function cleanRequirements(raw: Record<string, unknown>): Record<string, Requirement[]> {
@@ -73,7 +81,8 @@ export function parsePersisted(raw: string | null): LoadResult {
     version: STATE_VERSION,
     projects: projects.map((p) => ({ ...p, notes: isRecord(p.notes) ? p.notes : {}, powerRails: isRecord(p.powerRails) ? p.powerRails : {} })),
     compareIds: Array.isArray(data.compareIds) ? data.compareIds.filter((x): x is string => typeof x === "string") : [],
-    categoryRequirements: isRecord(data.categoryRequirements) ? cleanRequirements(data.categoryRequirements) : {}
+    categoryRequirements: isRecord(data.categoryRequirements) ? cleanRequirements(data.categoryRequirements) : {},
+    userParts: Array.isArray(data.userParts) ? data.userParts.filter(isUserPartInput) : []
   };
   return dropped > 0
     ? { state, notice: `${dropped} saved project(s) were damaged and could not be loaded. A backup copy was kept on this device.`, corruptRaw: raw }

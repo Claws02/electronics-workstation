@@ -48,11 +48,12 @@ npm run schemas:sync   # regenerate docs/schemas/ and the schema lock after edit
 1. **Projects:** describe what you want to build in a sentence. The app matches it to a **reference design** (how that kind
    of product is usually built) and starts a project with its building blocks. Projects are saved on your device.
 2. **Building blocks:** each one explains its role, what decides the choice, and common approaches. For power rails, the
-   **regulator sizing** helper turns battery/supply, rail voltage and load current into requirements, explaining every number.
+   **regulator sizing** helper turns battery/supply, rail voltage, load and peak current, efficiency target, ambient temperature and mounting into requirements, explaining every number, and lists which inputs are still open. Candidates get a junction-temperature estimate when you give an ambient.
 3. **Find parts:** opens on the block's category. Parts are checked only against requirements for that category, and each card
    has a **Why?** breakdown (✓ pass / ✗ fail / ? missing data). Add parts to the project shortlist or to Compare.
    Categories without catalog parts link to DigiKey, Mouser, Octopart and LCSC searches.
-4. **Reference designs:** browse architectures, design pitfalls, safety notes, and open-source projects to study.
+4. **Add a part from its datasheet:** on Find parts, enter a candidate's key specs and the datasheet link. It is checked like any other part, marked *entered by you*, and saved on your device. Compare shows each value's source.
+5. **Reference designs:** browse architectures, design pitfalls, safety notes, and open-source projects to study.
 
 Requirement fields understand units: type "500 mA", "3V3", "4k7" or "-40 to 85 °C". A plain number uses the field's unit, and the app always shows how it read your input. Checks distinguish pass, warning (typical-only values, too little margin below an absolute maximum, different test conditions), fail and unknown (missing data is never a pass).
 

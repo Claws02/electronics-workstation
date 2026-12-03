@@ -6,6 +6,8 @@ export type Route =
   | { page: "projects" }
   | { page: "project"; id: string }
   | { page: "parts"; category?: string; projectId?: string; subsystemId?: string }
+  /** Enter a part from its datasheet (new when id is absent, else edit). */
+  | { page: "partForm"; category?: string; id?: string; projectId?: string; subsystemId?: string }
   | { page: "compare" }
   | { page: "references" }
   | { page: "reference"; id: string }
@@ -20,6 +22,15 @@ export function parseRoute(hash: string): Route {
     case "projects":
       return parts[1] ? { page: "project", id: parts[1] } : { page: "projects" };
     case "parts":
+      if (parts[1] === "new" || (parts[1] === "edit" && parts[2])) {
+        return {
+          page: "partForm",
+          id: parts[1] === "edit" ? parts[2] : undefined,
+          category: params.get("category") ?? undefined,
+          projectId: params.get("project") ?? undefined,
+          subsystemId: params.get("subsystem") ?? undefined
+        };
+      }
       return {
         page: "parts",
         category: params.get("category") ?? undefined,
@@ -51,6 +62,15 @@ export function formatRoute(route: Route): string {
       const q = params.toString();
       return q ? `#/parts?${q}` : "#/parts";
     }
+    case "partForm": {
+      const params = new URLSearchParams();
+      if (route.category) params.set("category", route.category);
+      if (route.projectId) params.set("project", route.projectId);
+      if (route.subsystemId) params.set("subsystem", route.subsystemId);
+      const q = params.toString();
+      const path = route.id ? `#/parts/edit/${encodeURIComponent(route.id)}` : "#/parts/new";
+      return q ? `${path}?${q}` : path;
+    }
     case "compare":
       return "#/compare";
     case "references":
@@ -66,5 +86,6 @@ export function formatRoute(route: Route): string {
 export function navSection(route: Route): "projects" | "parts" | "compare" | "references" | "roadmap" {
   if (route.page === "project") return "projects";
   if (route.page === "reference") return "references";
+  if (route.page === "partForm") return "parts";
   return route.page;
 }

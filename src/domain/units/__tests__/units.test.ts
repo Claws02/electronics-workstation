@@ -211,3 +211,12 @@ describe("error messages", () => {
     if (!r.ok) expect(r.error).toMatch(/looks like .*mA \(current\).*needs resistance/);
   });
 });
+
+describe("unit picker choices", () => {
+  it("offers only units that resolve in their own dimension", async () => {
+    const { UNIT_CHOICES, lookupUnit: look } = await import("../units");
+    for (const [dim, list] of Object.entries(UNIT_CHOICES)) {
+      for (const u of list) expect(look(u).some((d) => d.dimension === dim), `${dim}: ${u}`).toBe(true);
+    }
+  });
+});

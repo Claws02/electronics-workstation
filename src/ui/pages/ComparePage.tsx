@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { Boxes, X } from "lucide-react";
-import { sampleComponents } from "../../data/sampleComponents";
+import { buildCatalog } from "../../data/catalog";
 import { buildComparison } from "../../domain/compare";
 import { schemaRegistry } from "../../domain/schema";
-import { Notice, PageHeader } from "../components/common";
+import { CONFIDENCE_LABEL, Notice, PageHeader } from "../components/common";
+import type { DataConfidence } from "../../domain/types";
 import type { Route } from "../route";
 import type { AppStore } from "../state/useAppState";
 
 export default function ComparePage({ store, navigate }: { store: AppStore; navigate: (r: Route) => void }) {
   // Default: shared specs only for same-category parts; everything for mixed categories (they share little).
   const [sharedChoice, setSharedOnly] = useState<boolean | undefined>(undefined);
-  const selected = sampleComponents.filter((c) => store.state.compareIds.includes(c.id));
+  const selected = buildCatalog(store.state.userParts).components.filter((c) => store.state.compareIds.includes(c.id));
   const allRows = buildComparison(selected, schemaRegistry);
   const mixed = new Set(selected.map((c) => c.categoryId)).size > 1;
   const sharedOnly = sharedChoice ?? !mixed;
@@ -51,7 +52,11 @@ export default function ComparePage({ store, navigate }: { store: AppStore; navi
           ) : (
             <div className="comparison-table">
               <table>
-                <thead><tr><th>SPEC</th>{selected.map((c) => <th key={c.id}>{c.manufacturerPartNumber}<small>{c.manufacturer}</small></th>)}</tr></thead>
+                <thead><tr><th>SPEC</th>{selected.map((c) => (
+                  <th key={c.id}>{c.manufacturerPartNumber}<small>{c.manufacturer}</small>
+                    {c.datasheetUrl && <a className="th-source" href={c.datasheetUrl} target="_blank" rel="noreferrer">source</a>}
+                  </th>
+                ))}</tr></thead>
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.key}>
@@ -59,7 +64,7 @@ export default function ComparePage({ store, navigate }: { store: AppStore; navi
                       {row.values.map((v) => (
                         <td key={v.componentId} data-label={selected.find((c) => c.id === v.componentId)?.manufacturerPartNumber}>
                           <strong>{v.text ?? "—"}</strong>
-                          <small>{v.text === undefined ? "not on file" : v.confidence}</small>
+                          <small>{v.text === undefined ? "not on file" : CONFIDENCE_LABEL[v.confidence as DataConfidence] ?? v.confidence}</small>
                         </td>
                       ))}
                     </tr>

@@ -22,6 +22,14 @@ export interface PowerRailInputs {
   peakAmps?: number;
   /** Continuous-current margin in percent. Default 25. */
   marginPct?: number;
+  /** Minimum acceptable efficiency (typical, at your operating point), percent. */
+  efficiencyTargetPct?: number;
+  /** Highest ambient temperature around the regulator, °C. Enables the junction-temperature estimate. */
+  ambientC?: number;
+  /** Most heat the enclosure can get rid of from this regulator, W. */
+  maxHeatWatts?: number;
+  /** Package / mounting constraint. */
+  mounting?: "smd" | "through_hole" | "module";
 }
 
 /**
@@ -39,13 +47,17 @@ export type Topology = "buck" | "boost" | "buck_boost";
 
 export interface DesignRequirement {
   /** Parameter key in the dc-dc-converter schema. */
-  paramKey: "v_in" | "v_out" | "i_out" | "i_limit";
+  paramKey: "v_in" | "v_out" | "i_out" | "i_limit" | "efficiency" | "mounting";
   label: string;
-  comparison: "window_covers" | "at_least";
+  comparison: "window_covers" | "at_least" | "match";
   min?: number;
   max?: number;
   value?: number;
-  unit: "V" | "A";
+  /** match: acceptable enum values. */
+  options?: string[];
+  unit: "V" | "A" | "%" | "";
+  /** The design's operating point (canonical), so ratings measured elsewhere get flagged. */
+  conditions?: Record<string, number>;
   rationale: string;
 }
 
@@ -102,6 +114,9 @@ export function sizePowerRail(inputs: PowerRailInputs): PowerRailOutcome {
   if (!(inputs.loadAmps > 0)) errors.push("Load current must be greater than 0.");
   if (inputs.peakAmps !== undefined && !(inputs.peakAmps >= inputs.loadAmps)) errors.push("Peak current must be at least the continuous load current.");
   if (!(margin >= 0 && margin <= 200)) errors.push("Margin must be between 0 and 200%.");
+  if (inputs.efficiencyTargetPct !== undefined && !(inputs.efficiencyTargetPct > 0 && inputs.efficiencyTargetPct < 100)) errors.push("Efficiency target must be between 0 and 100%.");
+  if (inputs.ambientC !== undefined && !(inputs.ambientC >= -55 && inputs.ambientC <= 150)) errors.push("Ambient temperature must be between -55 and 150 °C.");
+  if (inputs.maxHeatWatts !== undefined && !(inputs.maxHeatWatts > 0)) errors.push("Heat budget must be greater than 0 W.");
   const range = inputRange(inputs.source);
   if ("error" in range) errors.push(range.error);
   if (errors.length || "error" in range) return { ok: false, errors };
@@ -151,9 +166,32 @@ export function sizePowerRail(inputs: PowerRailInputs): PowerRailOutcome {
       comparison: "at_least",
       value: iout,
       unit: "A",
-      rationale: `${loadAmps} A load + ${margin}% margin (assumption: keeps the part below its rating as temperature, tolerance and future features eat headroom).`
+      conditions: { v_out: vout, ...(inputs.ambientC !== undefined ? { t_a: inputs.ambientC } : {}) },
+      rationale: `${loadAmps} A load + ${margin}% margin (assumption: keeps the part below its rating as temperature, tolerance and future features eat headroom).${
+        inputs.ambientC !== undefined ? ` Ratings stated at a cooler ambient than your ${inputs.ambientC} °C get flagged.` : ""}`
     }
   ];
+  if (inputs.efficiencyTargetPct !== undefined) {
+    requirements.push({
+      paramKey: "efficiency",
+      label: "Efficiency at least",
+      comparison: "at_least",
+      value: inputs.efficiencyTargetPct,
+      unit: "%",
+      conditions: { v_out: vout, i_out: loadAmps },
+      rationale: `Your target. Datasheets give efficiency as typical curves, so the best this check can say is "warning: confirm on the curve at ${vout} V, ${loadAmps} A".`
+    });
+  }
+  if (inputs.mounting) {
+    requirements.push({
+      paramKey: "mounting",
+      label: "Mounting",
+      comparison: "match",
+      options: [inputs.mounting],
+      unit: "",
+      rationale: inputs.mounting === "module" ? "A ready-made module: fewer external parts, larger footprint." : `Your assembly constraint (${inputs.mounting === "smd" ? "surface mount" : "through-hole"}).`
+    });
+  }
   if (inputs.peakAmps !== undefined && inputs.peakAmps > loadAmps) {
     requirements.push({
       paramKey: "i_limit",
@@ -165,10 +203,14 @@ export function sizePowerRail(inputs: PowerRailInputs): PowerRailOutcome {
     });
   }
 
+  const efficiencyPct = inputs.efficiencyTargetPct ?? ASSUMED_EFFICIENCY_PCT;
   const outputWatts = round(vout * loadAmps, 3);
-  const inputWatts = round(outputWatts / (ASSUMED_EFFICIENCY_PCT / 100), 3);
+  const inputWatts = round(outputWatts / (efficiencyPct / 100), 3);
   const lossWatts = round(inputWatts - outputWatts, 3);
-  notes.push(`Rough heat estimate: ${lossWatts} W lost at an assumed ${ASSUMED_EFFICIENCY_PCT}% efficiency. Use the chosen part's efficiency curve for the real number.`);
+  notes.push(`Rough heat estimate: ${lossWatts} W lost at ${inputs.efficiencyTargetPct !== undefined ? "your" : "an assumed"} ${efficiencyPct}% efficiency. Each candidate is re-estimated with its own data where available.`);
+  if (inputs.maxHeatWatts !== undefined && lossWatts > inputs.maxHeatWatts) {
+    notes.push(`That is more than your ${inputs.maxHeatWatts} W heat budget: you need a more efficient converter or better cooling.`);
+  }
 
   let ldoHint: string | undefined;
   if (topology === "buck" || (topology === "buck_boost" && vout < range.max)) {
@@ -180,5 +222,40 @@ export function sizePowerRail(inputs: PowerRailInputs): PowerRailOutcome {
     }
   }
 
-  return { ok: true, vin: range, topology, topologyReason, requirements, estimates: { outputWatts, assumedEfficiencyPct: ASSUMED_EFFICIENCY_PCT, inputWatts, lossWatts }, notes, ldoHint };
+  return { ok: true, vin: range, topology, topologyReason, requirements, estimates: { outputWatts, assumedEfficiencyPct: efficiencyPct, inputWatts, lossWatts }, notes, ldoHint };
+}
+
+export type InputStatus = "done" | "assumed" | "skipped";
+
+export interface InputChecklistItem {
+  key: string;
+  label: string;
+  status: InputStatus;
+  /** What happens with the current answer. */
+  detail: string;
+}
+
+/** Which design inputs are given, assumed, or still missing (and what that costs). */
+export function inputChecklist(inputs: PowerRailInputs): InputChecklistItem[] {
+  const items: InputChecklistItem[] = [
+    { key: "source", label: "Power source", status: "done", detail: "Sets the input range the converter must cover." },
+    { key: "rail", label: "Rail voltage", status: inputs.railVolts > 0 ? "done" : "skipped", detail: inputs.railVolts > 0 ? `${inputs.railVolts} V output.` : "Needed: decides the topology." },
+    { key: "load", label: "Continuous load", status: inputs.loadAmps > 0 ? "done" : "skipped", detail: inputs.loadAmps > 0 ? `${inputs.loadAmps} A plus ${inputs.marginPct ?? 25}% margin.` : "Needed: sizes the current rating." },
+    inputs.peakAmps !== undefined
+      ? { key: "peak", label: "Peak load", status: "done", detail: `Checks the switch current limit against ${inputs.peakAmps} A.` }
+      : { key: "peak", label: "Peak load", status: "skipped", detail: "Not set: the current-limit check is skipped. Add it if motors, radios or inrush draw bursts." },
+    inputs.efficiencyTargetPct !== undefined
+      ? { key: "efficiency", label: "Efficiency target", status: "done", detail: `Parts are checked against ${inputs.efficiencyTargetPct}%.` }
+      : { key: "efficiency", label: "Efficiency target", status: "assumed", detail: `Not set: ${ASSUMED_EFFICIENCY_PCT}% is assumed for heat estimates when a part has no efficiency data.` },
+    inputs.ambientC !== undefined
+      ? { key: "ambient", label: "Ambient temperature", status: "done", detail: `Junction temperature is estimated at ${inputs.ambientC} °C ambient.` }
+      : { key: "ambient", label: "Ambient temperature", status: "skipped", detail: "Not set: no junction-temperature estimate. Add the hottest air temperature around the board." },
+    inputs.maxHeatWatts !== undefined
+      ? { key: "heat", label: "Heat budget", status: "done", detail: `Estimated loss must stay under ${inputs.maxHeatWatts} W.` }
+      : { key: "heat", label: "Heat budget", status: "skipped", detail: "Optional: for sealed or small enclosures." },
+    inputs.mounting
+      ? { key: "mounting", label: "Mounting", status: "done", detail: inputs.mounting === "smd" ? "Surface mount only." : inputs.mounting === "through_hole" ? "Through-hole only." : "Modules only." }
+      : { key: "mounting", label: "Mounting", status: "skipped", detail: "Any: no package filter." }
+  ];
+  return items;
 }

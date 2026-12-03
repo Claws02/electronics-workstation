@@ -307,8 +307,17 @@ export function evaluateRequirement(component: ComponentRecord, requirement: Req
   return { ...base, label: param.label, status: verdict.status, used: verdict.used, explanation: verdict.explanation, notes: verdict.notes };
 }
 
-export function evaluateCandidate(component: ComponentRecord, requirements: readonly Requirement[], schema: CategorySchema, completenessPct?: number): CandidateEvaluation {
-  const evaluations = requirements.map((r) => evaluateRequirement(component, r, schema));
+/** Extra per-candidate checks computed outside the requirement model (e.g. a thermal estimate). */
+export type CandidateCheck = (component: ComponentRecord) => RequirementEvaluation[];
+
+export function evaluateCandidate(
+  component: ComponentRecord,
+  requirements: readonly Requirement[],
+  schema: CategorySchema,
+  completenessPct?: number,
+  extraChecks?: CandidateCheck
+): CandidateEvaluation {
+  const evaluations = [...requirements.map((r) => evaluateRequirement(component, r, schema)), ...(extraChecks?.(component) ?? [])];
   const applicable = evaluations.filter((e) => e.status !== "not_applicable");
   const required = applicable.filter((e) => e.requirement.required);
   const has = (s: CheckStatus) => required.some((e) => e.status === s);
@@ -336,11 +345,12 @@ export function rankCandidates(
   components: readonly ComponentRecord[],
   requirements: readonly Requirement[],
   schema: CategorySchema,
-  completenessOf?: (c: ComponentRecord) => number
+  completenessOf?: (c: ComponentRecord) => number,
+  extraChecks?: CandidateCheck
 ): CandidateEvaluation[] {
   const rank = { qualified: 0, conditional: 1, "insufficient-data": 2, disqualified: 3 };
   return components
     .filter((c) => c.categoryId === schema.id)
-    .map((c) => evaluateCandidate(c, requirements, schema, completenessOf?.(c)))
+    .map((c) => evaluateCandidate(c, requirements, schema, completenessOf?.(c), extraChecks))
     .sort((a, b) => rank[a.status] - rank[b.status] || b.score - a.score);
 }

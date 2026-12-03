@@ -33,3 +33,9 @@ Work one task at a time; check in after each.
 
 ## Task D — database-ready contracts and migration plan
 ## Task E — DC-DC regulator user journey
+- [x] Inputs in the project's regulator sizing: source, output voltage, continuous + peak current, efficiency target, hottest ambient, heat budget, mounting.
+- [x] "Inputs: n of m given" checklist says what is given, assumed (85% efficiency) or skipped, and what each gap costs.
+- [x] Candidates evaluated with transparent pass / warning / fail / unknown, including a junction-temperature estimate (T_A + loss × θJA) and heat budget (`src/domain/design/thermal.ts`).
+- [x] Add a part from its datasheet: schema-driven form, saved on device, rebuilt through the same validation, marked "entered by you", datasheet link required (`src/domain/userParts.ts`).
+- [x] Compare shows values with source confidence and a source link per part.
+- [x] Requirement fields: number box + unit button (first tap edits the number).

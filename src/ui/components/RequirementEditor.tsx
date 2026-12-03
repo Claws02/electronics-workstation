@@ -1,10 +1,8 @@
-import { useId, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { describeRequirement, makeRequirement } from "../../domain/requirements";
-import type { CategorySchema, ParameterDefinition, QuantityParameter } from "../../domain/schema/types";
+import type { CategorySchema, ParameterDefinition } from "../../domain/schema/types";
 import type { Requirement } from "../../domain/types";
-import { formatQuantity } from "../../domain/units/format";
-import { parseQuantity } from "../../domain/units/parse";
+import { UnitField } from "./UnitField";
 
 /**
  * Editable requirements for one category. Number fields accept units
@@ -21,49 +19,6 @@ const COMPARISON_WORD: Record<string, string> = {
   includes: "includes",
   flag: "required"
 };
-
-function UnitField({ param, value, unit, label, placeholder, onCommit }: {
-  param: QuantityParameter;
-  value?: number;
-  unit?: string;
-  label: string;
-  placeholder?: string;
-  onCommit: (value: number | undefined, unit: string | undefined) => void;
-}) {
-  const id = useId();
-  const shown = (v?: number) => (v === undefined ? "" : formatQuantity(v, param.dimension, { unit, autoPrefix: false }));
-  const [text, setText] = useState(shown(value));
-  const opts = { dimension: param.dimension, defaultUnit: unit ?? param.canonicalUnit, plausible: param.plausibleRange };
-  const parsed = text.trim() ? parseQuantity(text, opts) : undefined;
-  const echo = parsed?.ok && parsed.display !== text.trim() ? `= ${parsed.display}` : undefined;
-  return (
-    <div className="unit-field">
-      <input
-        id={id}
-        type="text"
-        inputMode="text"
-        autoCapitalize="off"
-        autoCorrect="off"
-        spellCheck={false}
-        aria-label={label}
-        aria-invalid={parsed && !parsed.ok ? true : undefined}
-        aria-describedby={`${id}-help`}
-        placeholder={placeholder}
-        value={text}
-        onChange={(e) => {
-          const next = e.target.value;
-          setText(next);
-          if (!next.trim()) return onCommit(undefined, unit);
-          const p = parseQuantity(next, opts);
-          if (p.ok) onCommit(p.value, p.unit);
-        }}
-      />
-      <small id={`${id}-help`} className={parsed && !parsed.ok ? "field-error" : parsed?.ok && (parsed.implausible || parsed.notes.length) ? "field-note" : "field-echo"}>
-        {parsed && !parsed.ok ? parsed.error : [echo, ...(parsed?.ok ? parsed.notes : [])].filter(Boolean).join(" · ")}
-      </small>
-    </div>
-  );
-}
 
 function ChoiceChips({ param, selected, onChange }: { param: ParameterDefinition; selected: readonly string[]; onChange: (next: string[]) => void }) {
   if (!("options" in param)) return null;
@@ -104,7 +59,7 @@ function RequirementRow({ schema, req, onChange, onRemove }: { schema: CategoryS
           </div>
         )}
         {param.dataType === "quantity" && (param.comparison === "at_least" || param.comparison === "at_most") && (
-          <UnitField param={param} value={req.value} unit={req.unit} label={param.label} placeholder="value and unit" onCommit={(v, u) => set({ value: v, unit: u })} />
+          <UnitField param={param} value={req.value} unit={req.unit} label={param.label} placeholder="value" onCommit={(v, u) => set({ value: v, unit: u })} />
         )}
         {param.dataType === "quantity" && param.comparison === "target" && (
           <div className="range-fields">

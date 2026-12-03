@@ -25,3 +25,14 @@ describe("hash routes", () => {
     expect(navSection({ page: "reference", id: "x" })).toBe("references");
   });
 });
+
+describe("part form routes", () => {
+  it("round-trips new and edit forms with project context", () => {
+    const cases: Route[] = [
+      { page: "partForm", category: "dc-dc-converter" },
+      { page: "partForm", id: "user-abc", category: "mosfet", projectId: "p1", subsystemId: "power" }
+    ];
+    for (const r of cases) expect(parseRoute(formatRoute(r))).toEqual(r);
+    expect(navSection({ page: "partForm" })).toBe("parts");
+  });
+});
