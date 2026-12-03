@@ -1,4 +1,4 @@
-# Circuit Intelligence Workstation — Foundation Build 0.5.0
+# Circuit Intelligence Workstation — Foundation Build 0.6.0
 
 A requirements-first electronics component selection and comparison workstation. This is an early frontend/domain-model prototype intended to establish the product direction and data architecture.
 
@@ -49,17 +49,21 @@ npm run schemas:sync   # regenerate docs/schemas/ and the schema lock after edit
    of product is usually built) and starts a project with its building blocks. Projects are saved on your device.
 2. **Building blocks:** each one explains its role, what decides the choice, and common approaches. For power rails, the
    **regulator sizing** helper turns battery/supply, rail voltage, load and peak current, efficiency target, ambient temperature and mounting into requirements, explaining every number, and lists which inputs are still open. Candidates get a junction-temperature estimate when you give an ambient.
-3. **Find parts:** opens on the block's category. Parts are checked only against requirements for that category, and each card
+3. **What does this part need to do?** For MOSFETs (ESC / motor drive, load switch, reverse-polarity protection) and DC-DC
+   converters (step-down, always-on), pick a use case and answer only its questions. The app drafts requirements with the
+   reason for each number, lists what it assumed (e.g. 10 V gate drive, 25 % ringing allowance) and adds safety notes. You can
+   still edit every requirement. A **Simple / Engineering / Expert** toggle sets how many specs are shown.
+4. **Find parts:** opens on the block's category. Parts are checked only against requirements for that category, and each card
    has a **Why?** breakdown (✓ pass / ✗ fail / ? missing data). Add parts to the project shortlist or to Compare.
    Categories without catalog parts link to DigiKey, Mouser, Octopart and LCSC searches.
-4. **Add a part from its datasheet:** on Find parts, enter a candidate's key specs and the datasheet link. It is checked like any other part, marked *entered by you*, and saved on your device. Compare shows each value's source.
-5. **Choose this part:** on a building block, choose one of its shortlisted parts and say why. The app saves the choice with the requirements and verdict at that moment, and warns later if the part data, requirements or rules have changed since.
-6. **Your data:** everything is saved in this browser. Download a backup file to keep it safe or to move work between your phone and computer; importing shows what's in the file first, then merges (the most recently changed copy wins) or replaces.
-7. **Reference designs:** browse architectures, design pitfalls, safety notes, and open-source projects to study.
+5. **Add a part from its datasheet:** on Find parts, enter a candidate's key specs and the datasheet link. It is checked like any other part, marked *entered by you*, and saved on your device. Compare shows each value's source.
+6. **Choose this part:** on a building block, choose one of its shortlisted parts and say why. The app saves the choice with the requirements and verdict at that moment, and warns later if the part data, requirements or rules have changed since.
+7. **Your data:** everything is saved in this browser. Download a backup file to keep it safe or to move work between your phone and computer; importing shows what's in the file first, then merges (the most recently changed copy wins) or replaces.
+8. **Reference designs:** browse architectures, design pitfalls, safety notes, and open-source projects to study.
 
 Requirement fields understand units: type "500 mA", "3V3", "4k7" or "-40 to 85 °C". A plain number uses the field's unit, and the app always shows how it read your input. Checks distinguish pass, warning (typical-only values, too little margin below an absolute maximum, different test conditions), fail and unknown (missing data is never a pass).
 
-The catalog is still a handful of unverified sample records; verified data ingestion is Phase 3.
+The catalog holds illustrative sample records plus ten real parts (seven MOSFETs, three TI buck regulators) transcribed from manufacturer datasheets, each with its document revision and page per value. They are labelled **Datasheet · unverified**: not yet reviewed by an engineer, so check the datasheet before relying on a value. Verified data ingestion is Phase 3.
 
 ## Live preview (GitHub Pages)
 
@@ -128,4 +132,4 @@ Seven draft category schemas (MOSFET, DC-DC converter, MCU, IMU, capacitor, conn
 
 ## Next build milestone
 
-Phase 1 tasks B–E are implemented (only the engineer review of the draft schemas remains open). Phase 2 is the backend that imports device backups through the contracts in `docs/DATA_MIGRATION.md`. See `docs/checklists/PHASE1.md` and `docs/ROADMAP.md`.
+Phase 1 tasks B–E are implemented (only the engineer review of the draft schemas remains open). Phase 2 (requirements-first selection, in the app) is in progress: `docs/checklists/PHASE2.md`. The backend that imports device backups through the contracts in `docs/DATA_MIGRATION.md` is Phase 2.5, before Phase 3 ingestion. See `docs/ROADMAP.md`.

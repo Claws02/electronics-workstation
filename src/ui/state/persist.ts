@@ -1,4 +1,5 @@
 import type { Project } from "../../domain/design/projects";
+import type { DisclosureLevel as DetailLevel } from "../../domain/schema/types";
 import type { Requirement } from "../../domain/types";
 import type { UserPartInput } from "../../domain/userParts";
 
@@ -17,9 +18,20 @@ export interface PersistedState {
   categoryRequirements: Record<string, Requirement[]>;
   /** Parts entered from datasheets, stored as typed text and re-validated on load. */
   userParts: UserPartInput[];
+  /** Answers to "What does this part need to do?", per category (added in 0.6.0; optional in older saves). */
+  intake: Record<string, SavedIntake>;
+  /** How much detail parts and requirement pickers show. */
+  viewLevel: DetailLevel;
 }
 
-export const emptyState = (): PersistedState => ({ version: STATE_VERSION, projects: [], compareIds: [], categoryRequirements: {}, userParts: [] });
+export interface SavedIntake {
+  presetId: string;
+  answers: Record<string, number | string>;
+}
+
+export const DEFAULT_VIEW_LEVEL: DetailLevel = "engineering";
+
+export const emptyState = (): PersistedState => ({ version: STATE_VERSION, projects: [], compareIds: [], categoryRequirements: {}, userParts: [], intake: {}, viewLevel: DEFAULT_VIEW_LEVEL });
 
 export interface LoadResult {
   state: PersistedState;
@@ -60,6 +72,20 @@ function cleanDecisions(raw: unknown): Project["decisions"] {
   return out;
 }
 
+function cleanIntake(raw: unknown): Record<string, SavedIntake> {
+  if (!isRecord(raw)) return {};
+  const out: Record<string, SavedIntake> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (!isRecord(v) || typeof v.presetId !== "string" || !isRecord(v.answers)) continue;
+    const answers: Record<string, number | string> = {};
+    for (const [ak, av] of Object.entries(v.answers)) if ((typeof av === "number" && Number.isFinite(av)) || typeof av === "string") answers[ak] = av;
+    out[k] = { presetId: v.presetId, answers };
+  }
+  return out;
+}
+
+const LEVELS: readonly DetailLevel[] = ["simple", "engineering", "expert"];
+
 function cleanRequirements(raw: Record<string, unknown>): Record<string, Requirement[]> {
   const out: Record<string, Requirement[]> = {};
   for (const [k, list] of Object.entries(raw)) if (Array.isArray(list)) out[k] = list.filter(isRequirement);
@@ -97,7 +123,9 @@ export function parsePersisted(raw: string | null): LoadResult {
     projects: projects.map((p) => ({ ...p, notes: isRecord(p.notes) ? p.notes : {}, powerRails: isRecord(p.powerRails) ? p.powerRails : {}, decisions: cleanDecisions(p.decisions) })),
     compareIds: Array.isArray(data.compareIds) ? data.compareIds.filter((x): x is string => typeof x === "string") : [],
     categoryRequirements: isRecord(data.categoryRequirements) ? cleanRequirements(data.categoryRequirements) : {},
-    userParts: Array.isArray(data.userParts) ? data.userParts.filter(isUserPartInput) : []
+    userParts: Array.isArray(data.userParts) ? data.userParts.filter(isUserPartInput) : [],
+    intake: cleanIntake(data.intake),
+    viewLevel: LEVELS.includes(data.viewLevel as DetailLevel) ? (data.viewLevel as DetailLevel) : DEFAULT_VIEW_LEVEL
   };
   return dropped > 0
     ? { state, notice: `${dropped} saved project(s) were damaged and could not be loaded. A backup copy was kept on this device.`, corruptRaw: raw }

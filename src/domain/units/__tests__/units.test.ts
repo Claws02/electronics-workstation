@@ -199,7 +199,8 @@ describe("formatQuantity", () => {
 
   it("formats ranges with the unit once", () => {
     expect(formatRangeQuantity(4.5, 60, "voltage")).toBe("4.5–60 V");
-    expect(formatRangeQuantity(-40, 125, "temperature")).toBe("-40–125 °C");
+    expect(formatRangeQuantity(-40, 125, "temperature")).toBe("-40 to 125 °C"); // a dash after a minus sign is ambiguous
+    expect(formatRangeQuantity(4.5, 60, "voltage")).toBe("4.5–60 V");
     expect(formatRangeQuantity(5, 5, "voltage")).toBe("5 V");
   });
 });

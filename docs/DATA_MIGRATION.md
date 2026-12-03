@@ -1,6 +1,6 @@
 # Data contracts and migration plan (contract 1.0.0)
 
-Phase 1 stores everything in the browser. This document says how that data moves into the Phase 2 server database without loss or reinterpretation, and how the database is versioned after that.
+Phase 1 stores everything in the browser. This document says how that data moves into the server database (Phase 2.5, the backend foundation, before Phase 3 ingestion) without loss or reinterpretation, and how the database is versioned after that.
 
 Pieces that exist today:
 
@@ -25,7 +25,7 @@ Pieces that exist today:
 | `SelectionDecision` | `selection_decision` + `rule_result` | Requirements snapshot (`jsonb`) and verdict as they were, plus `engine_version`. At most one current decision per building block (partial unique index on `superseded_at IS NULL`); changing a choice supersedes the old row, so the history stays. |
 | (Phase 3) | `extracted_fact`, `distributor_offer`, `lifecycle_event`, `component_relationship`, `rule_definition` | Tables exist so the design is checked now; nothing writes them in Phase 1. Offers, stock and lifecycle are always time-stamped. |
 
-## Moving a device into the server (Phase 2)
+## Moving a device into the server (Phase 2.5)
 
 1. The user downloads a backup on **Your data** (one JSON file).
 2. The server's importer runs `parseBackup` (same validation as loading on the device: damaged projects, parts and decisions are dropped and reported, never guessed).

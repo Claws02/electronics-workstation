@@ -9,7 +9,7 @@ import { parsePersisted, STATE_VERSION, type PersistedState } from "./persist";
  * would refuse.
  */
 
-export const APP_VERSION = "0.5.0";
+export const APP_VERSION = "0.6.0";
 export const BACKUP_FORMAT = "ciw-backup";
 export const BACKUP_VERSION = 1;
 
@@ -116,9 +116,10 @@ export function applyBackup(state: PersistedState, backup: BackupFile, mode: "me
     else { categoryRequirements[k] = list; reqAdded++; }
   }
   const compareIds = [...new Set([...state.compareIds, ...inc.compareIds])];
+  const intake = { ...inc.intake, ...state.intake }; // this device's answers win, like its requirement edits
   const added = { ...zero(), projects: projects.added, userParts: parts.added, requirementSets: reqAdded, compareIds: compareIds.length - state.compareIds.length };
   return {
-    state: { version: STATE_VERSION, projects: projects.list, userParts: parts.list, categoryRequirements, compareIds },
+    state: { version: STATE_VERSION, projects: projects.list, userParts: parts.list, categoryRequirements, compareIds, intake, viewLevel: state.viewLevel },
     report: { added, updated: { projects: projects.updated, userParts: parts.updated }, keptLocal: { projects: projects.kept, userParts: parts.kept, requirementSets: reqKept } }
   };
 }

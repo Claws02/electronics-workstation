@@ -5,7 +5,9 @@ import { parseQuantity } from "../../domain/units/parse";
 import { UNIT_CHOICES, fromCanonical, lookupUnit } from "../../domain/units/units";
 
 /** Default unit for a field: the requirement's unit, else the dimension's usual one. */
-function startUnit(param: QuantityParameter, unit?: string): string {
+type QuantityLike = Pick<QuantityParameter, "dimension" | "canonicalUnit" | "plausibleRange">;
+
+function startUnit(param: QuantityLike, unit?: string): string {
   if (unit && lookupUnit(unit).some((d) => d.dimension === param.dimension)) return unit;
   const choices = UNIT_CHOICES[param.dimension];
   const canonical = lookupUnit(param.canonicalUnit).find((d) => d.dimension === param.dimension)?.symbol;
@@ -13,7 +15,7 @@ function startUnit(param: QuantityParameter, unit?: string): string {
 }
 
 /** Amount of a canonical value expressed in `unit`, for the number box. */
-function amountIn(param: QuantityParameter, value: number | undefined, unit: string): string {
+function amountIn(param: QuantityLike, value: number | undefined, unit: string): string {
   if (value === undefined) return "";
   const def = lookupUnit(unit).find((d) => d.dimension === param.dimension);
   return def ? formatNumber(fromCanonical(value, def), 6) : String(value);
@@ -25,7 +27,8 @@ function amountIn(param: QuantityParameter, value: number | undefined, unit: str
  * unit in the number box ("500mA") still works and moves the unit button.
  */
 export function UnitField({ param, value, unit: unitProp, label, placeholder, onCommit }: {
-  param: QuantityParameter;
+  /** A schema parameter, or any quantity with a dimension (e.g. an intake question). */
+  param: QuantityLike;
   value?: number;
   unit?: string;
   label: string;

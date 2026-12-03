@@ -7,9 +7,9 @@ export const mosfetSchema: CategorySchema = {
   label: "MOSFET / power FET",
   family: "semiconductor",
   description:
-    "Discrete field-effect power switches: silicon MOSFETs, SiC MOSFETs and enhancement-mode GaN FETs, used for load switching, motor drive, and power conversion.",
+    "Discrete field-effect power switches: silicon MOSFETs, SiC MOSFETs and enhancement-mode GaN FETs, used for load switching, motor drive, and power conversion. P-channel parts: enter voltages, currents and test conditions as magnitudes (–20 V is entered as 20 V); only the V_GS rating window keeps its sign.",
   legacyCategoryAliases: ["MOSFET"],
-  changelog: [{ version: "0.1.0", date: "2026-12-03", summary: "Initial draft schema." }],
+  changelog: [{ version: "0.1.0", date: "2026-12-03", summary: "Initial draft schema. (Draft edit, Phase 2A: P-channel magnitude convention stated in the description.)" }],
   parameters: [
     {
       key: "channel_type",
