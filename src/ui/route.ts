@@ -1,0 +1,70 @@
+/**
+ * Hash routes (work on GitHub Pages without server rewrites, and give the phone's
+ * back button real history). Pure parse/format functions; the React hook lives in useRoute.ts.
+ */
+export type Route =
+  | { page: "projects" }
+  | { page: "project"; id: string }
+  | { page: "parts"; category?: string; projectId?: string; subsystemId?: string }
+  | { page: "compare" }
+  | { page: "references" }
+  | { page: "reference"; id: string }
+  | { page: "roadmap" };
+
+export function parseRoute(hash: string): Route {
+  const raw = hash.replace(/^#\/?/, "");
+  const [path, query = ""] = raw.split("?");
+  const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
+  const params = new URLSearchParams(query);
+  switch (parts[0]) {
+    case "projects":
+      return parts[1] ? { page: "project", id: parts[1] } : { page: "projects" };
+    case "parts":
+      return {
+        page: "parts",
+        category: params.get("category") ?? undefined,
+        projectId: params.get("project") ?? undefined,
+        subsystemId: params.get("subsystem") ?? undefined
+      };
+    case "compare":
+      return { page: "compare" };
+    case "references":
+      return parts[1] ? { page: "reference", id: parts[1] } : { page: "references" };
+    case "roadmap":
+      return { page: "roadmap" };
+    default:
+      return { page: "projects" };
+  }
+}
+
+export function formatRoute(route: Route): string {
+  switch (route.page) {
+    case "projects":
+      return "#/projects";
+    case "project":
+      return `#/projects/${encodeURIComponent(route.id)}`;
+    case "parts": {
+      const params = new URLSearchParams();
+      if (route.category) params.set("category", route.category);
+      if (route.projectId) params.set("project", route.projectId);
+      if (route.subsystemId) params.set("subsystem", route.subsystemId);
+      const q = params.toString();
+      return q ? `#/parts?${q}` : "#/parts";
+    }
+    case "compare":
+      return "#/compare";
+    case "references":
+      return "#/references";
+    case "reference":
+      return `#/references/${encodeURIComponent(route.id)}`;
+    case "roadmap":
+      return "#/roadmap";
+  }
+}
+
+/** Which top-level navigation item a route belongs to. */
+export function navSection(route: Route): "projects" | "parts" | "compare" | "references" | "roadmap" {
+  if (route.page === "project") return "projects";
+  if (route.page === "reference") return "references";
+  return route.page;
+}
