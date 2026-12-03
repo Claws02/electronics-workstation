@@ -11,6 +11,14 @@ Work one task at a time; check in after each.
 - [x] Cleanup: existing UI untouched; build output unchanged.
 - [ ] Review: engineer review of each draft schema's parameters, then promote to `active` / `1.0.0`.
 
+## UX pass (0.2.0), done ahead of Task B at the user's request
+- [x] Projects (design notebook) with idea → reference-architecture matching, saved on device.
+- [x] Reference designs: 6 general architectures with building blocks, decisions, pitfalls, safety, open-source examples.
+- [x] Power-rail sizing helper (deterministic, explained) feeding DC-DC requirements.
+- [x] Category-first Find parts; requirements scoped per category; Why? breakdown; shortlist; distributor search links.
+- [x] Compare: remove part, shared-specs filter, mixed-category warning. Readable spec labels. Hash routing (back button).
+- [ ] Task C: replace `src/data/legacyAdapter.ts` with schema-driven evaluation.
+
 ## Task B — unit-aware values
 - [ ] Unit parser and conversion table per dimension (incl. affine temperature, AWG → area, g → m/s², rpm → rad/s).
 - [ ] `SpecValue` contract: source display value + canonical value + qualifier + conditions + source link.

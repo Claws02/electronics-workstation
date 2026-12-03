@@ -1,6 +1,6 @@
 /**
  * Mobile smoke test: serves dist/ under /electronics-workstation/ (like GitHub Pages)
- * and drives the app on phone and desktop viewports with Playwright.
+ * and drives the real app on phone and desktop viewports with Playwright.
  *
  *   npm run build && npm run qa:mobile
  *
@@ -34,6 +34,7 @@ function serve() {
 
 const failures = [];
 const check = (cond, msg) => { if (!cond) failures.push(msg); };
+const pause = (page) => page.waitForTimeout(300);
 
 const PHONES = [
   ["small-320", { viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }],
@@ -41,25 +42,33 @@ const PHONES = [
   ["pixel-7", devices["Pixel 7"]]
 ];
 
-async function overflowing(page) {
-  return page.evaluate(() => {
+async function layoutProblems(page, label) {
+  const problems = await page.evaluate(() => {
     const vw = document.documentElement.clientWidth;
     const bad = [];
     if (document.documentElement.scrollWidth > vw + 1) bad.push(`document scrollWidth ${document.documentElement.scrollWidth} > ${vw}`);
-    for (const el of document.querySelectorAll(".main button, .main input, .main select, .main a, .mobile-header *")) {
+    for (const el of document.querySelectorAll(".main button, .main input, .main select, .main textarea, .main a, .mobile-header *")) {
       const r = el.getBoundingClientRect();
-      if (r.width && (r.right > vw + 1 || r.left < -1)) bad.push(`${el.tagName}.${el.className} spans ${Math.round(r.left)}–${Math.round(r.right)} (vw ${vw})`);
+      if (r.width && (r.right > vw + 1 || r.left < -1)) bad.push(`overflow ${el.tagName}.${el.className} spans ${Math.round(r.left)}–${Math.round(r.right)} (vw ${vw})`);
+    }
+    for (const el of document.querySelectorAll(".main button, .mobile-header button")) {
+      const r = el.getBoundingClientRect();
+      if (el.offsetParent !== null && r.width && r.height < 40) bad.push(`tap target ${el.className || el.tagName} "${el.textContent.trim().slice(0, 24)}" ${Math.round(r.height)}px`);
+    }
+    for (const el of document.querySelectorAll(".main input:not([type=checkbox]), .main select, .main textarea")) {
+      const fs = parseFloat(getComputedStyle(el).fontSize);
+      if (el.offsetParent !== null && fs < 16) bad.push(`input font ${fs}px (<16px zooms on iOS): ${el.id || el.className}`);
     }
     return bad;
   });
+  for (const p of problems) failures.push(`${label} ${p}`);
 }
 
-async function smallTargets(page) {
-  return page.evaluate(() => [...document.querySelectorAll(".main button, .mobile-header button")]
-    .filter((el) => el.offsetParent !== null)
-    .map((el) => ({ el, r: el.getBoundingClientRect() }))
-    .filter(({ r }) => r.height < 40)
-    .map(({ el, r }) => `${el.className || el.tagName} ${Math.round(r.height)}px`));
+async function openDrawerAndGo(page, label) {
+  await page.getByRole("button", { name: "Open navigation menu" }).tap();
+  await pause(page);
+  await page.locator("#app-drawer").getByRole("button", { name: new RegExp(label) }).tap();
+  await pause(page);
 }
 
 async function phoneRun(browser, origin, name, device) {
@@ -69,79 +78,162 @@ async function phoneRun(browser, origin, name, device) {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   const tag = (msg) => `[${name}] ${msg}`;
+  const title = () => page.locator(".mobile-title").innerText();
   await page.goto(origin + BASE, { waitUntil: "networkidle" });
 
-  // Layout
-  check(await page.locator(".mobile-header").isVisible(), tag("mobile header not visible"));
+  // 1. Home: describe an idea, get a matched reference design, start a project
+  check((await title()) === "Projects", tag("home title should be Projects"));
   check(!(await page.locator(".topbar").isVisible()), tag("desktop top bar should be hidden"));
   check(!(await page.locator("#app-drawer").isVisible()), tag("drawer should start closed"));
-  for (const o of await overflowing(page)) failures.push(tag(`discover overflow: ${o}`));
-  for (const t of await smallTargets(page)) failures.push(tag(`tap target < 40px: ${t}`));
-  const inputSize = await page.locator(".searchbox input").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-  check(inputSize >= 16, tag(`search input font ${inputSize}px (<16px zooms on iOS)`));
-  await page.screenshot({ path: path.join(SHOTS, `${name}-discover.png`), fullPage: true });
+  await layoutProblems(page, tag("home"));
+  await page.screenshot({ path: path.join(SHOTS, `${name}-1-home.png`), fullPage: true });
+  await page.getByRole("button", { name: /FPV quadcopter/ }).tap();
+  await page.locator(".match.top").waitFor();
+  check((await page.locator(".match.top strong").innerText()) === "Multirotor drone", tag("idea should match Multirotor drone"));
+  await layoutProblems(page, tag("home+matches"));
+  await page.screenshot({ path: path.join(SHOTS, `${name}-2-matches.png`), fullPage: true });
+  await page.locator(".match.top").getByRole("button", { name: /Start project/ }).tap();
+  await pause(page);
 
-  // Every candidate card exposes its Compare button on screen, and toggling updates the header badge
-  const buttons = page.locator(".select-button");
-  const count = await buttons.count();
-  check(count >= 4, tag(`expected >= 4 compare buttons, found ${count}`));
-  const badge = page.locator(".mobile-compare span");
-  const before = Number(await badge.innerText());
-  const addBtn = page.locator(".select-button:not(.selected)").first();
-  await addBtn.scrollIntoViewIfNeeded();
-  await addBtn.tap();
-  check(Number(await badge.innerText()) === before + 1, tag("compare badge did not increment after tap"));
+  // 2. Project page: building blocks + regulator sizing wizard
+  check(/^#\/projects\/.+/.test(new URL(page.url()).hash), tag("should navigate to the project"));
+  check((await page.locator(".block-card").count()) >= 8, tag("drone project should list its building blocks"));
+  await layoutProblems(page, tag("project"));
+  const wizard = page.locator(".block-card", { hasText: "Electronics power rail" }).locator(".wizard");
+  await wizard.getByLabel("Cells in series").fill("6");
+  await wizard.getByLabel("Rail voltage you need (V)").fill("5");
+  await wizard.getByLabel("Continuous load (A)").fill("2");
+  check(/18–25\.2 V/.test(await wizard.locator(".derived").innerText()), tag("6S input range should be 18–25.2 V"));
+  check(/2\.5 A/.test(await wizard.locator(".derived").innerText()), tag("2 A + 25% should require 2.5 A"));
+  await page.screenshot({ path: path.join(SHOTS, `${name}-3-project.png`), fullPage: true });
+  await wizard.getByRole("button", { name: /Use these requirements/ }).tap();
+  check(await wizard.getByRole("button", { name: /Saved/ }).isVisible(), tag("wizard should confirm save"));
 
-  // Drawer: open, Escape closes and returns focus
+  // 3. Find parts from the project: derived requirements, why-breakdown, shortlist
+  await page.locator(".block-card", { hasText: "Electronics power rail" }).getByRole("button", { name: /Find parts/ }).tap();
+  await pause(page);
+  check(/DC-DC converter/.test(await title()), tag(`parts title should be the DC-DC category, got '${await title()}'`));
+  check(await page.locator(".context-banner").isVisible(), tag("project context banner missing"));
+  check(/From your regulator sizing/.test(await page.locator(".requirements-card").innerText()), tag("derived requirements not shown"));
+  const card = page.locator(".part-card").first();
+  await card.locator(".why summary").tap();
+  check((await card.locator(".why-list li").count()) >= 3, tag("why-breakdown should list the checks"));
+  await layoutProblems(page, tag("parts"));
+  await page.screenshot({ path: path.join(SHOTS, `${name}-4-parts.png`), fullPage: true });
+  // Styling guards (a CSS regression once dropped these silently)
+  const styles = await page.evaluate(() => {
+    const cs = (sel) => { const el = document.querySelector(sel); return el ? getComputedStyle(el) : null; };
+    return {
+      searchBg: cs(".searchbox input")?.backgroundColor,
+      pillPad: cs(".why .status")?.paddingLeft,
+      h1Size: cs(".page-section h1")?.fontSize,
+      textareaFont: cs("textarea")?.fontFamily ?? "n/a"
+    };
+  });
+  check(styles.searchBg !== "rgb(255, 255, 255)", tag(`search input lost its dark style (${styles.searchBg})`));
+  check(parseFloat(styles.pillPad) > 0, tag("status pill lost its styling"));
+  check(parseFloat(styles.h1Size) >= 28, tag(`page heading too small (${styles.h1Size})`));
+  check(!/mono/i.test(styles.textareaFont), tag(`textarea uses a monospace font (${styles.textareaFont})`));
+  await card.getByRole("button", { name: /Add to project/ }).tap();
+  check(await card.getByRole("button", { name: /Shortlisted/ }).isVisible(), tag("add-to-project should toggle to Shortlisted"));
+  await page.locator(".context-banner .back-link").tap();
+  await pause(page);
+  check((await page.locator(".block-card.done").count()) === 1, tag("project should show 1 completed building block"));
+
+  // 4. Persistence: reload keeps the project and shortlist
+  await page.reload({ waitUntil: "networkidle" });
+  check((await page.locator(".block-card.done .shortlist li").count()) === 1, tag("shortlist lost after reload"));
+
+  // 5. Drawer behaviour
   const menu = page.getByRole("button", { name: "Open navigation menu" });
   await menu.tap();
-  await page.waitForTimeout(300);
+  await pause(page);
   check(await page.locator("#app-drawer").isVisible(), tag("drawer did not open"));
   check(await page.locator(".drawer-close").isVisible(), tag("drawer close button not visible"));
   check((await menu.getAttribute("aria-expanded")) === "true", tag("aria-expanded not true when open"));
   check(await page.evaluate(() => document.body.classList.contains("drawer-open")), tag("page scroll not locked while drawer open"));
-  await page.screenshot({ path: path.join(SHOTS, `${name}-drawer.png`) });
+  await page.screenshot({ path: path.join(SHOTS, `${name}-5-drawer.png`) });
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(300);
+  await pause(page);
   check(!(await page.locator("#app-drawer").isVisible()), tag("Escape did not close drawer"));
   check(await menu.evaluate((el) => el === document.activeElement), tag("focus not returned to menu button"));
-
-  // Drawer: scrim tap closes
   await menu.tap();
-  await page.waitForTimeout(300);
+  await pause(page);
   await page.mouse.click(device.viewport.width - 10, device.viewport.height / 2);
-  await page.waitForTimeout(300);
+  await pause(page);
   check(!(await page.locator("#app-drawer").isVisible()), tag("scrim tap did not close drawer"));
 
-  // Navigate every page through the drawer
-  for (const [label, title, shot] of [["Component library", "Library", "library"], ["Development roadmap", "Roadmap", "roadmap"], ["Compare components", "Comparison", "compare"]]) {
-    await menu.tap();
-    await page.waitForTimeout(300);
-    await page.locator("#app-drawer").getByRole("button", { name: new RegExp(label) }).tap();
-    await page.waitForTimeout(300);
-    check((await page.locator(".mobile-title").innerText()) === title, tag(`title not '${title}' after navigating`));
-    check(!(await page.locator("#app-drawer").isVisible()), tag(`drawer stayed open after choosing ${label}`));
-    for (const o of await overflowing(page)) failures.push(tag(`${shot} overflow: ${o}`));
-    for (const t of await smallTargets(page)) failures.push(tag(`${shot} tap target < 40px: ${t}`));
-    await page.screenshot({ path: path.join(SHOTS, `${name}-${shot}.png`), fullPage: true });
-  }
+  // 6. Compare: add two parts from Find parts, remove one, back button works
+  await openDrawerAndGo(page, "Find parts");
+  check((await title()) === "Find parts", tag("Find parts title"));
+  const compareButtons = page.locator(".part-card").getByRole("button", { name: /^Compare$/ });
+  await compareButtons.nth(0).tap();
+  await compareButtons.nth(0).tap(); // list re-renders: next un-added part is now first
+  await page.locator(".mobile-compare").tap();
+  await pause(page);
+  check((await page.locator(".compare-chip").count()) === 2, tag("compare should have 2 parts"));
+  await layoutProblems(page, tag("compare"));
+  await page.screenshot({ path: path.join(SHOTS, `${name}-6-compare.png`), fullPage: true });
+  await page.locator(".compare-chip").first().getByRole("button").tap();
+  check((await page.locator(".compare-chip").count()) === 1, tag("remove-from-compare failed"));
+  await page.goBack();
+  await pause(page);
+  check((await title()) === "Find parts", tag("phone back button should return to Find parts"));
 
-  // Comparison cards label each value with its part number, all on screen
-  const labels = await page.locator(".comparison-table tbody tr").first().locator("td[data-label]").evaluateAll((tds) => tds.map((td) => td.dataset.label));
-  check(labels.length >= 2 && labels.every(Boolean), tag(`comparison values missing part labels: ${JSON.stringify(labels)}`));
+  // 7. Reference designs
+  await openDrawerAndGo(page, "Reference designs");
+  check((await page.locator(".reference-card").count()) >= 6, tag("reference designs list"));
+  await layoutProblems(page, tag("references"));
+  await page.locator(".reference-card", { hasText: "Smart relay" }).tap();
+  await pause(page);
+  check(/Mains voltage can kill/.test(await page.locator(".notice-warn").innerText()), tag("mains safety notice missing"));
+  await layoutProblems(page, tag("reference"));
+  await page.screenshot({ path: path.join(SHOTS, `${name}-7-reference.png`), fullPage: true });
+
+  await openDrawerAndGo(page, "Roadmap");
+  await layoutProblems(page, tag("roadmap"));
 
   check(errors.length === 0, tag(`console errors: ${errors.join(" | ")}`));
   await ctx.close();
 }
 
+async function failurePaths(browser, origin) {
+  // Storage blocked: a visible error, not silent data loss
+  const blocked = await browser.newContext(devices["iPhone 13"]);
+  await blocked.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error("QuotaExceededError"); }; });
+  const p1 = await blocked.newPage();
+  await p1.goto(origin + BASE, { waitUntil: "networkidle" });
+  check(await p1.locator(".banner-error[role=alert]").isVisible(), "[failure] storage-blocked banner not shown");
+  check(await p1.locator(".banner-error").getByRole("button", { name: "Retry" }).isVisible(), "[failure] storage banner has no Retry");
+  await blocked.close();
+
+  // Corrupt saved data: start fresh, tell the user, keep a backup
+  const corrupt = await browser.newContext(devices["iPhone 13"]);
+  await corrupt.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { localStorage.setItem("ciw:state", "{not json"); sessionStorage.setItem("seeded", "1"); } });
+  const p2 = await corrupt.newPage();
+  await p2.goto(origin + BASE, { waitUntil: "networkidle" });
+  check(/backup/.test(await p2.locator(".banner[role=status]").innerText().catch(() => "")), "[failure] corrupt-data notice not shown");
+  const backups = await p2.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("ciw:state:backup:")));
+  check(backups.length === 1, "[failure] corrupt data was not backed up");
+  await corrupt.close();
+
+  // Unknown project id: friendly empty state, no crash
+  const p3 = await browser.newPage();
+  await p3.goto(origin + BASE + "#/projects/does-not-exist", { waitUntil: "networkidle" });
+  check(await p3.getByText("Project not found").isVisible(), "[failure] missing project should show not-found state");
+  await p3.close();
+}
+
 async function desktopRun(browser, origin) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  await page.goto(origin + BASE, { waitUntil: "networkidle" });
+  await page.goto(origin + BASE + "#/parts?category=dc-dc-converter", { waitUntil: "networkidle" });
   check(await page.locator("#app-drawer").isVisible(), "[desktop] sidebar not visible");
   check(!(await page.locator(".mobile-header").isVisible()), "[desktop] mobile header should be hidden");
   check(!(await page.locator(".drawer-close").isVisible()), "[desktop] drawer close button should be hidden");
-  check(await page.locator(".table-wrap thead").isVisible(), "[desktop] explorer should still be a table");
-  await page.screenshot({ path: path.join(SHOTS, "desktop-discover.png") });
+  check(await page.locator(".topbar").isVisible(), "[desktop] top bar should be visible");
+  await page.screenshot({ path: path.join(SHOTS, "desktop-parts.png") });
+  await page.goto(origin + BASE + "#/references/multirotor-drone", { waitUntil: "networkidle" });
+  await page.screenshot({ path: path.join(SHOTS, "desktop-reference.png") });
 
   // Home-screen install assets resolve under the Pages sub-path
   const manifestHref = await page.locator('link[rel="manifest"]').getAttribute("href");
@@ -169,6 +261,7 @@ async function desktopRun(browser, origin) {
   const browser = await chromium.launch();
   try {
     for (const [name, device] of PHONES) await phoneRun(browser, origin, name, device);
+    await failurePaths(browser, origin);
     await desktopRun(browser, origin);
   } finally {
     await browser.close();
@@ -178,5 +271,5 @@ async function desktopRun(browser, origin) {
     console.error(`FAIL (${failures.length})\n` + failures.map((f) => "  - " + f).join("\n"));
     process.exit(1);
   }
-  console.log(`PASS: ${PHONES.length} phone viewports + desktop. Screenshots in qa/shots/.`);
+  console.log(`PASS: ${PHONES.length} phone viewports (full idea → project → parts → shortlist flow), failure paths, desktop. Screenshots in qa/shots/.`);
 })();
