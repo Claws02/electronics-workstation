@@ -54,6 +54,8 @@ npm run schemas:sync   # regenerate docs/schemas/ and the schema lock after edit
    Categories without catalog parts link to DigiKey, Mouser, Octopart and LCSC searches.
 4. **Reference designs:** browse architectures, design pitfalls, safety notes, and open-source projects to study.
 
+Requirement fields understand units: type "500 mA", "3V3", "4k7" or "-40 to 85 °C". A plain number uses the field's unit, and the app always shows how it read your input. Checks distinguish pass, warning (typical-only values, too little margin below an absolute maximum, different test conditions), fail and unknown (missing data is never a pass).
+
 The catalog is still a handful of unverified sample records; verified data ingestion is Phase 3.
 
 ## Live preview (GitHub Pages)

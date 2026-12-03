@@ -1,14 +1,16 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, Check, Plus, RotateCcw, Search } from "lucide-react";
-import { CATEGORY_TEMPLATES, categoryIdOf, legacyRequirementsFromDesign } from "../../data/legacyAdapter";
 import { sampleComponents } from "../../data/sampleComponents";
 import { getArchitecture } from "../../domain/design/architectures";
 import { sizePowerRail } from "../../domain/design/powerRail";
 import { isShortlisted, toggleShortlist, touch } from "../../domain/design/projects";
 import { rankCandidates } from "../../domain/evaluate";
+import { requirementsFromDesign, templateRequirements } from "../../domain/requirements";
 import { schemaRegistry } from "../../domain/schema";
-import type { ComponentRequirement } from "../../domain/types";
-import { Notice, PageHeader, PartCard, SearchLinks } from "../components/common";
+import { completeness } from "../../domain/specs";
+import type { Requirement } from "../../domain/types";
+import { Notice, PageHeader, PartCard, SearchLinks, schemaOf } from "../components/common";
+import { RequirementEditor, RequirementSummary } from "../components/RequirementEditor";
 import type { Route } from "../route";
 import type { AppStore } from "../state/useAppState";
 
@@ -33,28 +35,30 @@ export default function PartsPage({ store, navigate, route }: { store: AppStore;
   // Requirements: the project's sized power rail wins, then the user's edits, then the template.
   const rail = project && subsystem && category === "dc-dc-converter" ? project.powerRails[subsystem.id] : undefined;
   const railResult = rail ? sizePowerRail(rail) : undefined;
-  const derived = railResult?.ok ? legacyRequirementsFromDesign(railResult.requirements) : undefined;
+  const derived = schema && railResult?.ok ? requirementsFromDesign(schema, railResult.requirements) : undefined;
   const edited = category ? store.state.categoryRequirements[category] : undefined;
-  const requirements: ComponentRequirement[] = derived ?? edited ?? (category ? CATEGORY_TEMPLATES[category] ?? [] : []);
+  const template = useMemo(() => (schema ? templateRequirements(schema) : []), [schema]);
+  const requirements: Requirement[] = derived ?? edited ?? template;
+  const [editorVersion, setEditorVersion] = useState(0);
 
   const counts = useMemo(() => {
     const m: Record<string, number> = {};
-    for (const c of sampleComponents) { const id = categoryIdOf(c); if (id) m[id] = (m[id] ?? 0) + 1; }
+    for (const c of sampleComponents) m[c.categoryId] = (m[c.categoryId] ?? 0) + 1;
     return m;
   }, []);
 
-  const inCategory = sampleComponents.filter((c) => !category || categoryIdOf(c) === category);
+  const inCategory = sampleComponents.filter((c) => !category || c.categoryId === category);
   const q = query.trim().toLowerCase();
-  const visible = inCategory.filter((c) => !q || [c.name, c.manufacturer, c.manufacturerPartNumber, c.category, ...c.tags].join(" ").toLowerCase().includes(q));
-  const ranked = category && requirements.length ? rankCandidates(visible, requirements) : undefined;
+  const visible = inCategory.filter((c) => !q || [c.name, c.manufacturer, c.manufacturerPartNumber, schemaOf(c)?.label ?? "", ...c.tags].join(" ").toLowerCase().includes(q));
+  const ranked = schema ? rankCandidates(visible, requirements, schema, (c) => completeness(c, schema)) : undefined;
 
   function setCategory(id: string | undefined) {
     navigate({ page: "parts", category: id, projectId: route.projectId, subsystemId: route.subsystemId });
   }
 
-  function editRequirement(index: number, patch: Partial<ComponentRequirement>) {
+  function setRequirements(next: Requirement[]) {
     if (!category) return;
-    store.update((s) => ({ ...s, categoryRequirements: { ...s.categoryRequirements, [category]: requirements.map((r, i) => (i === index ? { ...r, ...patch } : r)) } }));
+    store.update((s) => ({ ...s, categoryRequirements: { ...s.categoryRequirements, [category]: next } }));
   }
 
   function resetRequirements() {
@@ -64,6 +68,7 @@ export default function PartsPage({ store, navigate, route }: { store: AppStore;
       delete next[category];
       return { ...s, categoryRequirements: next };
     });
+    setEditorVersion((n) => n + 1);
   }
 
   function toggleCompare(id: string) {
@@ -108,7 +113,7 @@ export default function PartsPage({ store, navigate, route }: { store: AppStore;
         </details>
       )}
 
-      {category && requirements.length > 0 && (
+      {schema && (
         <div className="requirements-card">
           <div className="section-head">
             <h2>Your requirements</h2>
@@ -117,31 +122,15 @@ export default function PartsPage({ store, navigate, route }: { store: AppStore;
           {derived ? (
             <>
               <p className="micro-note">From your regulator sizing in “{project?.name}”. Change them on the project page.</p>
-              <ul className="derived">
-                {requirements.map((r) => (
-                  <li key={r.key}>
-                    <div className="derived-head"><span>{r.label}</span><b>{r.operator === "lte" ? "≤ " : r.operator === "gte" ? "≥ " : ""}{r.operator === "range" ? (r.min === r.max ? String(r.min) : `${r.min}–${r.max}`) : String(r.value)} {r.unit}</b></div>
-                    <small>{r.explanation}</small>
-                  </li>
-                ))}
-              </ul>
+              <RequirementSummary schema={schema} requirements={derived} />
             </>
           ) : (
-            requirements.map((r, i) => (
-              <div className="requirement-row" key={r.key}>
-                <div>
-                  <strong>{r.label} <span className="op">{r.operator === "gte" ? "at least" : r.operator === "lte" ? "at most" : ""}</span></strong>
-                  <small>{r.explanation}</small>
-                </div>
-                <div className="unit-input">
-                  <input type="number" inputMode="decimal" aria-label={`${r.label} (${r.unit})`} value={Number(r.value ?? 0)} onChange={(e) => editRequirement(i, { value: Number(e.target.value) })} />
-                  <span>{r.unit}</span>
-                </div>
-                <label className="check-label"><input type="checkbox" checked={r.required} onChange={(e) => editRequirement(i, { required: e.target.checked })} /> Must have</label>
-              </div>
-            ))
+            <>
+              <p className="micro-note">Type values with units, like “500 mA”, “3V3” or “4k7”. A plain number uses the field's unit.</p>
+              <RequirementEditor key={`${schema.id}-${editorVersion}`} schema={schema} requirements={requirements} onChange={setRequirements} />
+            </>
           )}
-          <p className="micro-note">Starter checks only. Missing data shows as unknown, never as a pass. Always confirm against the datasheet.</p>
+          <p className="micro-note">Missing data shows as unknown, never as a pass. Typical-only values and absolute-maximum ratings without margin show as warnings. Always confirm against the datasheet.</p>
         </div>
       )}
 

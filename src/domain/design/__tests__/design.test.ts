@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sampleComponents } from "../../../data/sampleComponents";
-import { CATEGORY_TEMPLATES, categoryIdOf, legacyRequirementsFromDesign, specLabel } from "../../../data/legacyAdapter";
+import { requirementsFromDesign } from "../../requirements";
 import { evaluateCandidate } from "../../evaluate";
 import { schemaRegistry } from "../../schema";
 import { REFERENCE_ARCHITECTURES } from "../architectures";
@@ -153,32 +153,22 @@ describe("projects", () => {
   });
 });
 
-describe("legacy adapter (temporary, until Task C)", () => {
-  it("maps every seed record to a category schema and labels its specs", () => {
-    for (const c of sampleComponents) {
-      expect(categoryIdOf(c), c.id).toBeDefined();
-      for (const key of Object.keys(c.specifications)) expect(specLabel(key), key).not.toMatch(/^[a-z]+[A-Z]/);
-    }
+describe("power-rail sizing → schema evaluation", () => {
+  const schema = schemaRegistry.latest("dc-dc-converter")!;
+  const regulator = sampleComponents.find((c) => c.id === "sample-ti-tps54360")!;
+  const evaluate = (loadAmps: number) => {
+    const design = ok(sizePowerRail({ source: { kind: "battery", chemistry: "li_ion", cells: 6 }, railVolts: 5, loadAmps }));
+    return evaluateCandidate(regulator, requirementsFromDesign(schema, design.requirements), schema);
+  };
+
+  it("fails the seed regulator when the margined current exceeds its rating", () => {
+    const e = evaluate(3);
+    const byKey = Object.fromEntries(e.evaluations.map((x) => [x.paramKey, x.status]));
+    expect(byKey).toMatchObject({ v_in: "pass", i_out: "fail", v_out: "unknown" });
+    expect(e.status).toBe("disqualified"); // 3.5 A rated < 3.75 A required
   });
 
-  it("only offers templates whose keys exist on that category's seed records", () => {
-    for (const [categoryId, reqs] of Object.entries(CATEGORY_TEMPLATES)) {
-      const parts = sampleComponents.filter((c) => categoryIdOf(c) === categoryId);
-      expect(parts.length, categoryId).toBeGreaterThan(0);
-      for (const r of reqs) expect(parts.some((p) => r.key in p.specifications), `${categoryId}.${r.key}`).toBe(true);
-    }
-  });
-
-  it("wizard requirements evaluate the seed regulator with honest pass / fail / unknown", () => {
-    const regulator = sampleComponents.find((c) => c.id === "sample-ti-tps54360")!;
-    const design = ok(sizePowerRail({ source: { kind: "battery", chemistry: "li_ion", cells: 6 }, railVolts: 5, loadAmps: 3 }));
-    const evalA = evaluateCandidate(regulator, legacyRequirementsFromDesign(design.requirements));
-    const byKey = Object.fromEntries(evalA.evaluations.map((e) => [e.key, e.status]));
-    expect(byKey).toMatchObject({ inputVoltageMin: "pass", inputVoltageMax: "pass", outputCurrent: "fail", outputVoltage: "unknown" });
-    expect(evalA.status).toBe("disqualified"); // 3.5 A < 3.75 A required
-
-    const lighter = ok(sizePowerRail({ source: { kind: "battery", chemistry: "li_ion", cells: 6 }, railVolts: 5, loadAmps: 2 }));
-    const evalB = evaluateCandidate(regulator, legacyRequirementsFromDesign(lighter.requirements));
-    expect(evalB.status).toBe("insufficient-data"); // output-range fact missing: unknown, never pass
+  it("reports missing output-range data as unknown, never pass", () => {
+    expect(evaluate(2).status).toBe("insufficient-data");
   });
 });

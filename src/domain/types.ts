@@ -1,3 +1,5 @@
+import type { Qualifier } from "./schema/qualifiers";
+
 /**
  * Canonical domain model.
  *
@@ -25,19 +27,6 @@ export const COMPONENT_FAMILIES = [
 
 export type ComponentFamily = (typeof COMPONENT_FAMILIES)[number];
 
-export type ComponentCategory =
-  | "MOSFET"
-  | "Buck regulator"
-  | "Microcontroller"
-  | "IMU"
-  | "Connector"
-  | "Capacitor"
-  | "Resistor"
-  | "Battery"
-  | "Motor"
-  | "Sensor"
-  | "Other";
-
 export type LifecycleStatus =
   | "active"
   | "not-recommended-for-new-design"
@@ -46,24 +35,34 @@ export type LifecycleStatus =
 
 export type DataConfidence = "manufacturer-verified" | "distributor-listed" | "community" | "inferred" | "unverified";
 
-export type Unit =
-  | "V" | "A" | "W" | "ohm" | "F" | "Hz" | "s" | "C"
-  | "mm" | "g" | "kg" | "mAh" | "Ah" | "Wh" | "%" | "rpm"
-  | "bit" | "count" | "dB" | "°C/W" | "°C" | "m";
+export type SpecPrimitive = number | string | boolean | readonly string[];
 
-export interface EngineeringValue {
-  /** Canonical value used for comparison. */
-  value: number | string | boolean;
-  unit?: Unit | string;
-  /** Human-readable display value; never used for arithmetic. */
-  display?: string;
-  /** Operating condition, e.g. TA=25°C, VIN=12V, pulsed. */
-  condition?: string;
-  /** Typical, minimum, maximum, absolute maximum, or guaranteed. */
-  qualifier?: "min" | "typ" | "max" | "absolute-max" | "guaranteed" | "unknown";
-  /** Link to the evidence record that supports this value. */
+/**
+ * One stated value of one parameter (Task B contract).
+ *
+ * A parameter can carry several SpecValues: min/typ/max of the same quantity, or
+ * the same qualifier under different test conditions. They are never collapsed.
+ */
+export interface SpecValue {
+  /**
+   * Canonical value used for comparison: a number in the parameter's canonical
+   * unit (see units/dimensions.ts), an enum value, a boolean, or enum-set members.
+   */
+  value: SpecPrimitive;
+  /** What kind of number this is (min / typ / max / rec_* / abs_* / rated / nominal). Required for quantities. */
+  qualifier?: Qualifier;
+  /** Unit symbol the source used, for display only. */
+  unit?: string;
+  /** The value exactly as the source wrote it, e.g. "4.5 V". Never used for arithmetic. */
+  source: string;
+  /** Test / operating conditions in canonical units, keyed by condition key (schema/conditions.ts). */
+  conditions?: Record<string, number>;
+  /** Conditions as written, e.g. "VGS = 10 V, TJ = 25 °C". */
+  conditionText?: string;
+  /** SourceRecord id that supports this value. */
   sourceId?: string;
   confidence: DataConfidence;
+  note?: string;
 }
 
 export interface SourceRecord {
@@ -84,49 +83,62 @@ export interface ComponentRecord {
   manufacturerPartNumber: string;
   name: string;
   family: ComponentFamily;
-  category: ComponentCategory | string;
+  /** Category schema id, e.g. "dc-dc-converter". */
+  categoryId: string;
+  /** Schema version the specifications were written against. */
+  schemaVersion: string;
   description: string;
-  specifications: Record<string, EngineeringValue>;
+  /** Parameter key (schema) → stated values. */
+  specifications: Record<string, readonly SpecValue[]>;
   lifecycle: LifecycleStatus;
   package?: string;
   mounting?: "SMD" | "through-hole" | "panel" | "chassis" | "module" | "other";
-  operatingTemperatureC?: { min?: number; max?: number };
   datasheetUrl?: string;
   productUrl?: string;
   sources: SourceRecord[];
   lastVerifiedAt: string;
-  dataCompleteness: number;
   tags: string[];
 }
 
-export type RequirementOperator = "gte" | "lte" | "eq" | "range" | "preferred";
-
-export interface ComponentRequirement {
-  key: string;
-  label: string;
-  operator: RequirementOperator;
-  value?: number | string | boolean;
+/**
+ * A design requirement against one schema parameter. Numbers are canonical.
+ * How it is compared comes from the parameter's comparison semantics.
+ */
+export interface Requirement {
+  paramKey: string;
+  /** at_least / at_most / target. */
+  value?: number;
+  /** window_covers: the range the part's operating range must contain. */
   min?: number;
   max?: number;
+  /** target: allowed deviation in percent (default 10). */
+  tolerancePct?: number;
+  /** match: acceptable values; includes: members that must all be present. */
+  options?: readonly string[];
+  /** Boolean match / flag. */
+  flag?: boolean;
+  /** Unit the user works in for this field (display and bare-number default). */
   unit?: string;
+  /** The design's own operating conditions (canonical), used to spot mismatched test conditions. */
+  conditions?: Record<string, number>;
   required: boolean;
   weight: number;
-  explanation?: string;
+  rationale?: string;
+  origin: "template" | "user" | "design";
 }
 
-export interface SelectionProfile {
-  category: string;
-  useCase: string;
-  requirements: ComponentRequirement[];
-}
+export type CheckStatus = "pass" | "warning" | "fail" | "unknown" | "not_applicable";
 
 export interface RequirementEvaluation {
-  key: string;
+  paramKey: string;
   label: string;
-  status: "pass" | "fail" | "unknown" | "preference";
-  actual?: EngineeringValue;
-  requirement: ComponentRequirement;
+  status: CheckStatus;
+  requirement: Requirement;
+  /** The stated values the verdict was based on. */
+  used: readonly SpecValue[];
   explanation: string;
+  /** Caveats that do not change the verdict (missing test conditions, derating policy). */
+  notes: string[];
 }
 
 export interface CandidateEvaluation {

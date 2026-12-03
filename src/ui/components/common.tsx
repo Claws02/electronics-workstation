@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
-import { CircleCheck, CircleDashed, CircleX, ExternalLink, Info, TriangleAlert } from "lucide-react";
-import type { CandidateEvaluation, ComponentRecord, RequirementEvaluation } from "../../domain/types";
-import { specLabel } from "../../data/legacyAdapter";
+import { CircleCheck, CircleDashed, CircleMinus, CircleX, ExternalLink, Info, TriangleAlert } from "lucide-react";
+import { schemaRegistry } from "../../domain/schema";
+import { completeness, summarizeSpec } from "../../domain/specs";
+import type { CandidateEvaluation, CheckStatus, ComponentRecord, RequirementEvaluation } from "../../domain/types";
 
 const STATUS_TEXT: Record<CandidateEvaluation["status"], { label: string; help: string }> = {
-  qualified: { label: "Meets requirements", help: "Every required check passed with the data available. Still verify against the datasheet." },
-  conditional: { label: "Check conditions", help: "Required checks passed, but something needs a closer look (e.g. lifecycle status)." },
-  disqualified: { label: "Fails a requirement", help: "At least one required check failed. See which one below." },
-  "insufficient-data": { label: "Missing data", help: "A required spec isn't in the catalog record, so it can't be checked. Missing data is never treated as a pass." }
+  qualified: { label: "Meets requirements", help: "Every must-have check passed on guaranteed values. Still verify against the datasheet." },
+  conditional: { label: "Check conditions", help: "Nothing failed, but something needs a closer look: a typical-only value, little margin below an absolute maximum, different test conditions, or lifecycle status." },
+  disqualified: { label: "Fails a requirement", help: "At least one must-have check failed. See which one below." },
+  "insufficient-data": { label: "Missing data", help: "A must-have spec isn't in the catalog record, so it can't be checked. Missing data is never treated as a pass." }
 };
 
 export function StatusPill({ status }: { status: CandidateEvaluation["status"] }) {
@@ -18,22 +19,24 @@ export function statusHelp(status: CandidateEvaluation["status"]): string {
   return STATUS_TEXT[status].help;
 }
 
-const CHECK_ICON = {
+const CHECK_ICON: Record<CheckStatus, ReactNode> = {
   pass: <CircleCheck size={15} className="check-pass" aria-label="Pass" />,
+  warning: <TriangleAlert size={15} className="check-warn" aria-label="Warning" />,
   fail: <CircleX size={15} className="check-fail" aria-label="Fail" />,
   unknown: <CircleDashed size={15} className="check-unknown" aria-label="Unknown" />,
-  preference: <Info size={15} className="check-unknown" aria-label="Preference" />
+  not_applicable: <CircleMinus size={15} className="check-unknown" aria-label="Not applicable" />
 };
 
 export function WhyList({ evaluations }: { evaluations: RequirementEvaluation[] }) {
   return (
     <ul className="why-list">
-      {evaluations.map((e) => (
-        <li key={e.key}>
+      {evaluations.map((e, i) => (
+        <li key={`${e.paramKey}-${i}`}>
           {CHECK_ICON[e.status]}
           <div>
             <strong>{e.label}{e.requirement.required ? "" : " (optional)"}</strong>
-            <span>{e.status === "unknown" ? "No data in this record. Check the datasheet." : e.explanation}</span>
+            <span>{e.explanation}</span>
+            {e.notes.map((n) => <small key={n} className="why-note">{n}</small>)}
           </div>
         </li>
       ))}
@@ -41,12 +44,15 @@ export function WhyList({ evaluations }: { evaluations: RequirementEvaluation[] 
   );
 }
 
-export function formatSpec(v: ComponentRecord["specifications"][string]): string {
-  if (typeof v.value === "boolean") return v.value ? "Yes" : "No";
-  return `${v.display ?? v.value}${v.unit ? ` ${v.unit}` : ""}`;
+/** Schema for a record (the version it was written against). */
+export function schemaOf(c: ComponentRecord) {
+  return schemaRegistry.get(c.categoryId, c.schemaVersion) ?? schemaRegistry.latest(c.categoryId);
 }
 
 export function PartCard({ component, evaluation, actions }: { component: ComponentRecord; evaluation?: CandidateEvaluation; actions?: ReactNode }) {
+  const schema = schemaOf(component);
+  const pct = schema ? completeness(component, schema) : 0;
+  const rows = (schema?.parameters ?? []).filter((p) => component.specifications[p.key]?.length);
   return (
     <article className="part-card">
       <header>
@@ -57,13 +63,13 @@ export function PartCard({ component, evaluation, actions }: { component: Compon
         <span className="unknown-pill" title="Illustrative sample record. Values are unverified.">Sample data</span>
       </header>
       <dl className="spec-grid">
-        {Object.entries(component.specifications).map(([k, v]) => (
-          <div key={k}><dt>{specLabel(k)}</dt><dd>{formatSpec(v)}</dd></div>
+        {rows.map((p) => (
+          <div key={p.key}><dt>{p.label}</dt><dd>{summarizeSpec(p, component.specifications[p.key])}</dd></div>
         ))}
       </dl>
-      <div className="quality" aria-label={`Data completeness ${component.dataCompleteness}%`}>
-        <div className="quality-track"><span style={{ width: `${component.dataCompleteness}%` }} /></div>
-        <small>{component.dataCompleteness}% of specs on file</small>
+      <div className="quality" aria-label={`Data completeness ${pct}%`}>
+        <div className="quality-track"><span style={{ width: `${pct}%` }} /></div>
+        <small>{pct}% of key specs on file</small>
       </div>
       {evaluation && (
         <details className="why">

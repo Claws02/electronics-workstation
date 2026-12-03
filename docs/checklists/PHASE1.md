@@ -17,18 +17,19 @@ Work one task at a time; check in after each.
 - [x] Power-rail sizing helper (deterministic, explained) feeding DC-DC requirements.
 - [x] Category-first Find parts; requirements scoped per category; Why? breakdown; shortlist; distributor search links.
 - [x] Compare: remove part, shared-specs filter, mixed-category warning. Readable spec labels. Hash routing (back button).
-- [ ] Task C: replace `src/data/legacyAdapter.ts` with schema-driven evaluation.
+- [x] Task C: replace `src/data/legacyAdapter.ts` with schema-driven evaluation (done in 0.3.0; adapter deleted).
 
 ## Task B — unit-aware values
-- [ ] Unit parser and conversion table per dimension (incl. affine temperature, AWG → area, g → m/s², rpm → rad/s).
-- [ ] `SpecValue` contract: source display value + canonical value + qualifier + conditions + source link.
-- [ ] Reject cross-dimension comparison; tests.
+- [x] Unit parser and conversion table per dimension (incl. affine temperature, AWG → area, g → m/s², rpm → rad/s). `src/domain/units/`.
+- [x] `SpecValue` contract: source display value + canonical value + qualifier + conditions + source link. `src/domain/types.ts`, `src/domain/specs.ts`.
+- [x] Reject cross-dimension comparison; tests.
+- [x] Requirement fields accept typed units ("500 mA", "3V3", "4k7"); a bare number uses the field's unit; the reading is always echoed.
 
 ## Task C — requirement evaluation
-- [ ] Qualifier selection per comparison semantics (rec range for operation; abs_max only with derating).
-- [ ] PASS / FAIL / UNKNOWN / WARNING / NOT_APPLICABLE with rationale; typical-only → WARNING at best.
-- [ ] Migrate seed records to schema keys (camelCase → snake_case) via `resolveLegacyCategory`.
-- [ ] Boundary, missing-data, conflicting-condition tests.
+- [x] Qualifier selection per comparison semantics (rec range for operation; abs_max only with a 20% margin, else WARNING). `src/domain/evaluate.ts`.
+- [x] PASS / FAIL / UNKNOWN / WARNING / NOT_APPLICABLE with rationale; typical-only → WARNING at best.
+- [x] Migrate seed records to schema keys (camelCase → snake_case); legacy category names checked via `resolveLegacyCategory`.
+- [x] Boundary, missing-data, conflicting-condition tests. Requirement templates per category (`src/domain/requirements.ts`). Saved state v1 → v2 migration.
 
 ## Task D — database-ready contracts and migration plan
 ## Task E — DC-DC regulator user journey

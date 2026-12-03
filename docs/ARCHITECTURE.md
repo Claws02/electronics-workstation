@@ -126,6 +126,17 @@ A component's specification value should include:
 
 Do not mix a user requirement with a datasheet absolute maximum without explicitly explaining the distinction. A nominal operating requirement should normally be checked against recommended operating limits, not merely absolute maximum ratings.
 
+### Implemented in Phase 1 (0.3.0)
+
+- Units: `src/domain/units/`. Values are stored canonical (SI, °C, %, bits). Memory sizes use 1024 (KB = 1024 B); data rates use SI. "g" resolves by the field's dimension (gram or standard gravity). Cross-dimension conversion throws.
+- Records: each parameter holds a list of `SpecValue`s (canonical value, qualifier, source text, unit, conditions, source id, confidence); min/typ/max/abs values are never collapsed.
+- Evaluation (`src/domain/evaluate.ts`), per comparison semantics:
+  - at_least / at_most prefer guaranteed values (min/max/rec/rated/nominal). Typical-only values are WARNING at best. A max-only value of a spread parameter (e.g. current limit) is WARNING at best.
+  - Absolute maximums must sit at least 20% above the need for PASS; closer is WARNING; beyond is FAIL.
+  - window_covers uses recommended limits first, then guaranteed min/max, then a nominal (fixed) value, and absolute limits last (WARNING at best). A missing edge is UNKNOWN.
+  - Values measured under conditions that differ by more than 5% from the design's conditions are WARNING. Missing test conditions add a note.
+  - Several values of one qualifier: the one closest to the design's conditions, else the most conservative.
+
 ## Compatibility engine
 
 Compatibility is not a single boolean. Model several levels:
