@@ -43,6 +43,12 @@ npm run preview
 npm run schemas:sync   # regenerate docs/schemas/ and the schema lock after editing a schema
 ```
 
+## Live preview (GitHub Pages)
+
+Every push to `main` runs `.github/workflows/deploy-pages.yml`: type-check + tests, `vite build`, then deploy to
+https://claws02.github.io/electronics-workstation/. One-time setup: repo **Settings → Pages → Build and deployment →
+Source: GitHub Actions**. A failing check never replaces the live site.
+
 ## Project structure
 
 ```text
