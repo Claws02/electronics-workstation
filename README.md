@@ -1,1 +1,93 @@
-# electronics-workstation
+# Circuit Intelligence Workstation — Foundation Build 0.1.0
+
+A requirements-first electronics component selection and comparison workstation. This is an early frontend/domain-model prototype intended to establish the product direction and data architecture.
+
+## What is included
+
+- React + TypeScript + Vite application.
+- Component discovery interface with text and category filtering.
+- Starter requirement editor and a transparent, explainable candidate evaluator.
+- Side-by-side normalized specification comparison.
+- Universal component record model with source provenance, lifecycle, confidence, and data completeness.
+- Roadmap view describing the next engineering work.
+- Small illustrative seed catalog.
+
+## Important limitations
+
+This is **not** a production component database, live catalog, circuit simulator, or design verification tool.
+
+- Seed values are illustrative and marked unverified. Verify every value against the current manufacturer datasheet.
+- No external APIs, web crawlers, distributor feeds, authentication, database server, or background update jobs are connected.
+- The current evaluator is a basic demonstration. Its sample requirements are not a validated category-specific selection profile.
+- A match score is not a probability of design success or a safety certification.
+- It does not currently calculate power loss, thermal rise, stability, SOA, tolerances, derating, or system-level compatibility.
+
+## Run locally
+
+Requirements: Node.js 20+ and npm.
+
+```bash
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite.
+
+To type-check, test, and build:
+
+```bash
+npm run check          # type-check + unit tests
+npm test               # unit tests only (Vitest)
+npm run build
+npm run preview
+npm run schemas:sync   # regenerate docs/schemas/ and the schema lock after editing a schema
+```
+
+## Project structure
+
+```text
+src/
+  components/       Reusable UI components
+  data/             Demonstration seed data
+  domain/
+    schema/         Versioned category schema registry (Phase 1 / Task A)
+      categories/   One file per category schema (data only)
+      __tests__/    Validator, registry, lock, and built-in schema tests
+    units/          Dimension / canonical-unit contract
+    types.ts        Canonical component and requirement contracts
+    evaluate.ts     Explainable candidate evaluation
+    compare.ts      Normalized comparison rows
+  App.tsx           Initial workstation experience
+  styles.css        Responsive interface styling
+scripts/
+  sync-schemas.ts   Generates docs/schemas/ and the schema lock
+docs/
+  ADDING_A_CATEGORY.md  How to add or version a category schema
+  schemas/          Generated parameter dictionaries (do not edit)
+  checklists/       Per-phase task checklists
+  ARCHITECTURE.md   System architecture and data design
+  DATA_DICTIONARY.md
+  ROADMAP.md
+  CONTINUATION_PROMPT.md
+```
+
+## Foundational product principles
+
+1. Requirements before part numbers.
+2. Manufacturer part number and manufacturer identity define a component identity; distributor offers are separate.
+3. Preserve original source facts and revisions; normalized values must retain provenance.
+4. Missing data is unknown, never a pass.
+5. Separate hard constraints from preferences.
+6. Evaluate values at comparable operating conditions.
+7. Explain every pass, failure, warning, and unknown.
+8. Keep engineering rules deterministic and testable; use AI to interpret, retrieve, and explain—not to fabricate specifications.
+9. Keep lifecycle, availability, price, and stock time-stamped because they change.
+10. Treat every recommendation as a candidate requiring engineering review.
+
+## Category schemas
+
+Seven draft category schemas (MOSFET, DC-DC converter, MCU, IMU, capacitor, connector, motor) define each parameter's key, definition, data type, dimension, canonical unit, allowed qualifiers, conditions, requiredness, disclosure level, and comparison semantics. Browse them in [`docs/schemas/`](docs/schemas/README.md); add or change one with [`docs/ADDING_A_CATEGORY.md`](docs/ADDING_A_CATEGORY.md).
+
+## Next build milestone
+
+Phase 1 continues with Task B (unit-aware values), then requirement evaluation, database contracts, and the DC-DC regulator journey. See `docs/checklists/PHASE1.md` and `docs/ROADMAP.md`.
