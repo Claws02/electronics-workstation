@@ -9,10 +9,10 @@ Decisions (agreed 2026-12-03):
 Every task: setup → scaffold → implementation → tests → docs → cleanup; `npm run check`, `build`, `qa:mobile`; screenshots reviewed.
 
 ## 2A — guided intake (use-case presets)
-- [ ] "What does this part need to do?" presets per category, starting with MOSFET (ESC / motor-drive low side, load switch, reverse-polarity protection) and DC-DC. Each preset drafts requirements with a rationale.
-- [ ] Ask only for the required inputs that change the result (e.g. bus voltage, current, gate-drive voltage); show what is assumed.
-- [ ] Simple / Engineering / Expert view toggle, driven by each parameter's schema `level`.
-- [ ] Real-part dataset, first batch: MOSFETs (30–100 V N-channel, a P-channel load switch) plus 2–3 regulators, entered through `buildRecord` from source text with datasheet revision and page.
+- [x] "What does this part need to do?" presets per category, starting with MOSFET (ESC / motor-drive low side, load switch, reverse-polarity protection) and DC-DC. Each preset drafts requirements with a rationale.
+- [x] Ask only for the required inputs that change the result (e.g. bus voltage, current, gate-drive voltage); show what is assumed.
+- [x] Simple / Engineering / Expert view toggle, driven by each parameter's schema `level`.
+- [x] Real-part dataset, first batch: MOSFETs (30–100 V N-channel, a P-channel load switch) plus 2–3 regulators, entered through `buildRecord` from source text with datasheet revision and page.
 
 ## 2B — preferences and derived requirements
 - [ ] Split hard constraints (pass/fail) from preferences (rank only: lower R_DS(on), lower Q_g, smaller package). Preferences never disqualify a part.

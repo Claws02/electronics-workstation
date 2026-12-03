@@ -9,9 +9,11 @@ import { rankCandidates } from "../../domain/evaluate";
 import { schemaRegistry } from "../../domain/schema";
 import { completeness } from "../../domain/specs";
 import type { Requirement } from "../../domain/types";
-import { Notice, PageHeader, PartCard, SearchLinks, schemaOf } from "../components/common";
+import { DetailToggle, Notice, PageHeader, PartCard, SearchLinks, schemaOf } from "../components/common";
+import { IntakeCard } from "../components/IntakeCard";
 import { RequirementEditor, RequirementSummary } from "../components/RequirementEditor";
 import type { Route } from "../route";
+import type { SavedIntake } from "../state/persist";
 import type { AppStore } from "../state/useAppState";
 
 /** Distributor search phrase per category, used when the catalog has nothing (or not enough). */
@@ -67,10 +69,21 @@ export default function PartsPage({ store, navigate, route }: { store: AppStore;
     store.update((s) => {
       const next = { ...s.categoryRequirements };
       delete next[category];
-      return { ...s, categoryRequirements: next };
+      const intake = { ...s.intake };
+      delete intake[category];
+      return { ...s, categoryRequirements: next, intake };
     });
     setEditorVersion((n) => n + 1);
   }
+
+  function applyIntake(saved: SavedIntake, next: Requirement[]) {
+    if (!category) return;
+    store.update((s) => ({ ...s, categoryRequirements: { ...s.categoryRequirements, [category]: next }, intake: { ...s.intake, [category]: saved } }));
+    setEditorVersion((n) => n + 1);
+  }
+
+  const level = store.state.viewLevel;
+  const setLevel = (viewLevel: typeof level) => store.update((s) => ({ ...s, viewLevel }));
 
   function toggleCompare(id: string) {
     store.update((s) => ({ ...s, compareIds: s.compareIds.includes(id) ? s.compareIds.filter((x) => x !== id) : [...s.compareIds, id] }));
@@ -114,12 +127,17 @@ export default function PartsPage({ store, navigate, route }: { store: AppStore;
         </details>
       )}
 
+      {schema && !derived && (
+        <IntakeCard key={`${schema.id}-${editorVersion}`} schema={schema} saved={store.state.intake[schema.id]} onApply={applyIntake} />
+      )}
+
       {schema && (
         <div className="requirements-card">
           <div className="section-head">
             <h2>Your requirements</h2>
             {!derived && edited && <button className="text-button" onClick={resetRequirements}><RotateCcw size={14} /> Reset</button>}
           </div>
+          <div className="detail-row"><span>Detail</span><DetailToggle value={level} onChange={setLevel} /></div>
           {derived ? (
             <>
               <p className="micro-note">From your regulator sizing in “{project?.name}”. Change them on the project page.</p>
@@ -128,7 +146,7 @@ export default function PartsPage({ store, navigate, route }: { store: AppStore;
           ) : (
             <>
               <p className="micro-note">Type values with units, like “500 mA”, “3V3” or “4k7”. A plain number uses the field's unit.</p>
-              <RequirementEditor key={`${schema.id}-${editorVersion}`} schema={schema} requirements={requirements} onChange={setRequirements} />
+              <RequirementEditor key={`${schema.id}-${editorVersion}`} schema={schema} requirements={requirements} onChange={setRequirements} level={level} />
             </>
           )}
           <p className="micro-note">Missing data shows as unknown, never as a pass. Typical-only values and absolute-maximum ratings without margin show as warnings. Always confirm against the datasheet.</p>
@@ -147,7 +165,7 @@ export default function PartsPage({ store, navigate, route }: { store: AppStore;
           const inCompare = store.state.compareIds.includes(component.id);
           const inProject = project && subsystem ? isShortlisted(project, component.id, subsystem.id) : false;
           return (
-            <PartCard key={component.id} component={component} evaluation={evaluation} actions={<>
+            <PartCard key={component.id} component={component} evaluation={evaluation} level={level} actions={<>
               {project && subsystem && (
                 <button className={inProject ? "select-button selected" : "primary-button"} aria-pressed={inProject} onClick={() => toggleProject(component.id)}>
                   {inProject ? <><Check size={14} /> Shortlisted</> : <><Plus size={14} /> Add to project</>}
@@ -182,7 +200,7 @@ export default function PartsPage({ store, navigate, route }: { store: AppStore;
       )}
 
       {category && <SearchLinks query={subsystem?.searchTerm ?? CATEGORY_SEARCH[category] ?? schema!.label} title="Not finding it? Search distributors" />}
-      <Notice>Parts marked <b>Sample data</b> are unverified demonstration records. Parts you add are marked <b>Entered by you</b> and link to their datasheet. Verified catalog ingestion is planned for a later phase.</Notice>
+      <Notice>Parts marked <b>Datasheet · unverified</b> were transcribed from the manufacturer's datasheet (page noted on each value) but not yet reviewed. <b>Sample data</b> records are illustrative only. Parts you add are marked <b>Entered by you</b>. Always confirm against the datasheet; verified catalog ingestion comes in a later phase.</Notice>
     </section>
   );
 }

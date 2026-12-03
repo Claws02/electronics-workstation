@@ -1,6 +1,7 @@
 import { schemaRegistry } from "../domain/schema";
 import type { ComponentRecord } from "../domain/types";
 import { buildUserPart, type UserPartInput } from "../domain/userParts";
+import { datasheetParts } from "./datasheetParts";
 import { sampleComponents } from "./sampleComponents";
 
 export interface Catalog {
@@ -12,10 +13,10 @@ export interface Catalog {
 let cacheKey: readonly UserPartInput[] | undefined;
 let cache: Catalog | undefined;
 
-/** Sample records plus the user's entered parts (rebuilt through schema validation). Memoized per array. */
+/** Sample records, datasheet-transcribed parts, plus the user's entered parts (rebuilt through schema validation). Memoized per array. */
 export function buildCatalog(userParts: readonly UserPartInput[]): Catalog {
   if (cache && cacheKey === userParts) return cache;
-  const components = [...sampleComponents];
+  const components = [...sampleComponents, ...datasheetParts];
   const invalid: Catalog["invalid"] = [];
   for (const input of userParts) {
     const r = buildUserPart(input, schemaRegistry);

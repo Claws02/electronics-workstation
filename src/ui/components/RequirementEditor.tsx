@@ -1,7 +1,8 @@
 import { Plus, X } from "lucide-react";
 import { describeRequirement, makeRequirement } from "../../domain/requirements";
-import type { CategorySchema, ParameterDefinition } from "../../domain/schema/types";
+import type { CategorySchema, DisclosureLevel, ParameterDefinition } from "../../domain/schema/types";
 import type { Requirement } from "../../domain/types";
+import { shownAt } from "./common";
 import { UnitField } from "./UnitField";
 
 /**
@@ -83,9 +84,10 @@ function RequirementRow({ schema, req, onChange, onRemove }: { schema: CategoryS
   );
 }
 
-export function RequirementEditor({ schema, requirements, onChange }: { schema: CategorySchema; requirements: Requirement[]; onChange: (next: Requirement[]) => void }) {
+/** Rows already in the list always show; the detail level only limits what can be added. */
+export function RequirementEditor({ schema, requirements, onChange, level = "expert" }: { schema: CategorySchema; requirements: Requirement[]; onChange: (next: Requirement[]) => void; level?: DisclosureLevel }) {
   const present = new Set(requirements.map((r) => r.paramKey));
-  const addable = schema.parameters.filter((p) => !present.has(p.key) && p.comparison !== "informational" && p.dataType !== "text");
+  const addable = schema.parameters.filter((p) => !present.has(p.key) && p.comparison !== "informational" && p.dataType !== "text" && shownAt(p.level, level));
   return (
     <div className="req-editor">
       {requirements.map((r, i) => (

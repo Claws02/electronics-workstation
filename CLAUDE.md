@@ -18,6 +18,8 @@ Requirements-first electronics component selection workstation. React + TS + Vit
 - `src/ui/state/backup.ts`: backup file (export / parse / merge / replace), same validation as `persist.ts`; `APP_VERSION` lives here.
 - `src/domain/userParts.ts`: parts entered from datasheets (stored as text, rebuilt via `buildRecord`); `src/data/catalog.ts` merges them with the samples.
 - `src/data/sampleComponents.ts`: unverified seed records authored as source text (`q("4.5 V", "rec_min")`), resolved at load.
+- `src/data/datasheetParts.ts`: real parts transcribed from manufacturer datasheets (revision + "p.N" note per value, confidence unverified). Never add values from memory; P-channel values are magnitudes except the signed V_GS window.
+- `src/domain/intake/presets.ts`: use-case presets (MOSFET, DC-DC) → requirements + input checklist + assumptions; UI in `src/ui/components/IntakeCard.tsx`.
 - `src/App.tsx` (shell, drawer, routing) + `src/ui/` (hash routes, persisted state, pages, components). UI only: no engineering logic in React components.
 
 ## Rules

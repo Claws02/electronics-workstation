@@ -2,8 +2,10 @@ import type { ReactNode } from "react";
 import { CircleCheck, CircleDashed, CircleMinus, CircleX, ExternalLink, Info, TriangleAlert } from "lucide-react";
 import { schemaRegistry } from "../../domain/schema";
 import { completeness, summarizeSpec } from "../../domain/specs";
+import type { DisclosureLevel } from "../../domain/schema/types";
 import type { CandidateEvaluation, CheckStatus, ComponentRecord, DataConfidence, RequirementEvaluation } from "../../domain/types";
 import { isUserPart } from "../../domain/userParts";
+import { DATASHEET_TAG } from "../../data/datasheetParts";
 
 /** Plain-language source confidence. */
 export const CONFIDENCE_LABEL: Record<DataConfidence, string> = {
@@ -12,7 +14,7 @@ export const CONFIDENCE_LABEL: Record<DataConfidence, string> = {
   community: "community",
   inferred: "inferred",
   "user-entered": "entered by you",
-  unverified: "sample, unverified"
+  unverified: "unverified"
 };
 
 const STATUS_TEXT: Record<CandidateEvaluation["status"], { label: string; help: string }> = {
@@ -60,10 +62,42 @@ export function schemaOf(c: ComponentRecord) {
   return schemaRegistry.get(c.categoryId, c.schemaVersion) ?? schemaRegistry.latest(c.categoryId);
 }
 
-export function PartCard({ component, evaluation, actions }: { component: ComponentRecord; evaluation?: CandidateEvaluation; actions?: ReactNode }) {
+/** Where a record's values came from, in plain words. */
+export function sourceKind(c: ComponentRecord): "user" | "datasheet" | "sample" {
+  return isUserPart(c) ? "user" : c.tags.includes(DATASHEET_TAG) ? "datasheet" : "sample";
+}
+
+export function SourcePill({ component }: { component: ComponentRecord }) {
+  switch (sourceKind(component)) {
+    case "user": return <span className="unknown-pill user-pill" title="You entered these values from the datasheet.">Entered by you</span>;
+    case "datasheet": return <span className="unknown-pill ds-pill" title="Transcribed from the manufacturer datasheet (page noted on each value) but not yet reviewed. Check before design use.">Datasheet · unverified</span>;
+    default: return <span className="unknown-pill" title="Illustrative sample record. Values are unverified.">Sample data</span>;
+  }
+}
+
+const LEVEL_RANK: Record<DisclosureLevel, number> = { simple: 0, engineering: 1, expert: 2 };
+/** Is a parameter at this disclosure level shown in the chosen detail view? */
+export const shownAt = (paramLevel: DisclosureLevel, view: DisclosureLevel) => LEVEL_RANK[paramLevel] <= LEVEL_RANK[view];
+
+const LEVEL_LABEL: Record<DisclosureLevel, string> = { simple: "Simple", engineering: "Engineering", expert: "Expert" };
+
+/** Simple / Engineering / Expert switch. Hides detail only; checks always use everything. */
+export function DetailToggle({ value, onChange }: { value: DisclosureLevel; onChange: (v: DisclosureLevel) => void }) {
+  return (
+    <div className="detail-toggle" role="radiogroup" aria-label="Detail level">
+      {(["simple", "engineering", "expert"] as const).map((l) => (
+        <button key={l} type="button" role="radio" aria-checked={value === l} className={value === l ? "on" : undefined} onClick={() => onChange(l)}>{LEVEL_LABEL[l]}</button>
+      ))}
+    </div>
+  );
+}
+
+export function PartCard({ component, evaluation, actions, level = "expert" }: { component: ComponentRecord; evaluation?: CandidateEvaluation; actions?: ReactNode; level?: DisclosureLevel }) {
   const schema = schemaOf(component);
   const pct = schema ? completeness(component, schema) : 0;
-  const rows = (schema?.parameters ?? []).filter((p) => component.specifications[p.key]?.length);
+  const all = (schema?.parameters ?? []).filter((p) => component.specifications[p.key]?.length);
+  const rows = all.filter((p) => shownAt(p.level, level));
+  const hidden = all.length - rows.length;
   return (
     <article className="part-card">
       <header>
@@ -71,15 +105,14 @@ export function PartCard({ component, evaluation, actions }: { component: Compon
           <h3>{component.name}</h3>
           <p>{component.manufacturer} · {component.manufacturerPartNumber}</p>
         </div>
-        {isUserPart(component)
-          ? <span className="unknown-pill user-pill" title="You entered these values from the datasheet.">Entered by you</span>
-          : <span className="unknown-pill" title="Illustrative sample record. Values are unverified.">Sample data</span>}
+        <SourcePill component={component} />
       </header>
       <dl className="spec-grid">
         {rows.map((p) => (
           <div key={p.key}><dt>{p.label}</dt><dd>{summarizeSpec(p, component.specifications[p.key])}</dd></div>
         ))}
       </dl>
+      {hidden > 0 && <small className="more-specs">{hidden} more spec{hidden === 1 ? "" : "s"} in {level === "simple" ? "Engineering" : "Expert"} view</small>}
       <div className="quality" aria-label={`Data completeness ${pct}%`}>
         <div className="quality-track"><span style={{ width: `${pct}%` }} /></div>
         <small>{pct}% of key specs on file</small>

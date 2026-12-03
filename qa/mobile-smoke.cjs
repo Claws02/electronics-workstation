@@ -202,7 +202,7 @@ async function phoneRun(browser, origin, name, device) {
   await page.locator(".part-card", { hasText: "TPS54360" }).getByRole("button", { name: /^Compare$/ }).tap();
   await page.locator(".mobile-compare").tap();
   await pause(page);
-  check(/entered by you/.test(await page.locator(".comparison-table").innerText()) && /sample, unverified/.test(await page.locator(".comparison-table").innerText()), tag("compare should show source confidence"));
+  check(/entered by you/.test(await page.locator(".comparison-table").innerText()) && /unverified/.test(await page.locator(".comparison-table").innerText()), tag("compare should show source confidence"));
   await layoutProblems(page, tag("compare (journey)"));
   await page.getByRole("button", { name: "Clear all" }).tap();
   await page.reload({ waitUntil: "networkidle" });
@@ -258,7 +258,7 @@ async function phoneRun(browser, origin, name, device) {
   await pause(page);
   const vds = page.getByLabel("Drain-source voltage rating", { exact: true });
   const vdsUnit = page.getByLabel("Drain-source voltage rating, unit", { exact: true });
-  const pill = () => page.locator(".part-card .status").first().innerText();
+  const pill = () => page.locator(".part-card", { hasText: "IRLZ44N" }).locator(".status").first().innerText();
   check((await vds.inputValue()) === "30" && (await vdsUnit.inputValue()) === "V", tag("number box should hold just the number, unit on its own button"));
   // First tap lands in the number with it selected: typing replaces the old value.
   await vds.tap();
@@ -293,6 +293,40 @@ async function phoneRun(browser, origin, name, device) {
   await page.getByRole("button", { name: /Reset/ }).tap();
   await pause(page);
   check((await vds.inputValue()) === "30" && (await vdsUnit.inputValue()) === "V", tag(`reset should restore the 30 V template, got '${await vds.inputValue()}'`));
+
+  // 6c. Guided intake: pick a use case, answer only its questions, get explained requirements
+  const intake = page.locator(".intake-card");
+  await intake.getByRole("button", { name: "Reverse-polarity protection" }).tap();
+  await intake.getByRole("button", { name: /Use these requirements/ }).tap();
+  await pause(page);
+  check(/Highest supply voltage: needed/.test(await intake.locator("[role=alert]").innerText().catch(() => "")), tag("intake should list missing required inputs"));
+  await intake.getByLabel("Highest supply voltage", { exact: true }).fill("14.4");
+  await intake.getByLabel("Load current", { exact: true }).fill("5");
+  await page.keyboard.press("Tab");
+  await layoutProblems(page, tag("intake form"));
+  await page.screenshot({ path: path.join(SHOTS, `${name}-6c-intake.png`), fullPage: true });
+  await intake.getByRole("button", { name: /Use these requirements/ }).tap();
+  await pause(page);
+  check(/Reverse-polarity protection/.test(await intake.locator(".intake-chosen").innerText().catch(() => "")), tag("intake should show the chosen use case"));
+  check(/2 of 4 given\s*· 1 assumed/.test(await intake.locator(".input-checklist summary").innerText().catch(() => "")), tag(`intake checklist should count given/assumed inputs: ${await intake.locator(".input-checklist summary").innerText().catch((e) => String(e).slice(0, 80))}`));
+  check(await intake.locator(".notice-warn").isVisible(), tag("intake should show the preset's safety notes"));
+  const pfet = page.locator(".part-card", { hasText: "CSD25402Q3A" });
+  check(/fails/i.test(await pfet.locator(".status").first().innerText()), tag("14.4 V supply should fail a ±12 V gate rating"));
+  check(await pfet.locator(".ds-pill").isVisible(), tag("datasheet part should be labelled Datasheet · unverified"));
+  await pfet.locator(".why summary").tap();
+  check(/Gate-source voltage rating/.test(await pfet.locator(".why-list").innerText()), tag("why list should name the gate rating"));
+  await layoutProblems(page, tag("intake result"));
+  await page.screenshot({ path: path.join(SHOTS, `${name}-6c-intake-result.png`), fullPage: true });
+  await page.reload({ waitUntil: "networkidle" });
+  check(/Reverse-polarity protection/.test(await page.locator(".intake-chosen").innerText().catch(() => "")), tag("intake answers lost after reload"));
+  // Detail level: Simple hides engineering specs on cards, never the checks
+  await page.getByRole("radio", { name: "Simple" }).tap();
+  await pause(page);
+  check(await page.locator(".part-card .more-specs").first().isVisible(), tag("Simple view should say how many specs are hidden"));
+  await page.getByRole("radio", { name: "Engineering" }).tap();
+  await page.getByRole("button", { name: /Reset/ }).tap();
+  await pause(page);
+  check(!(await page.locator(".intake-chosen").isVisible()), tag("Reset should clear the intake answers too"));
 
   // 7. Reference designs
   await openDrawerAndGo(page, "Reference designs");

@@ -94,5 +94,7 @@ export function formatRangeQuantity(min: number, max: number, dimension: Dimensi
   const unitSymbol = full.replace(/^[-\d.e]+\s?/, "");
   const shared: FormatOptions = { ...opts, unit: unitSymbol || opts.unit, autoPrefix: false };
   if (dimension === "information") return `${formatQuantity(min, dimension, opts)}–${formatQuantity(max, dimension, opts)}`;
-  return `${formatQuantity(min, dimension, { ...shared, withUnit: false })}–${formatQuantity(max, dimension, shared)}`;
+  // A dash after a negative number reads as a minus sign ("-12-12 V"), so signed ranges use "to".
+  const sep = min < 0 ? " to " : "–";
+  return `${formatQuantity(min, dimension, { ...shared, withUnit: false })}${sep}${formatQuantity(max, dimension, shared)}`;
 }

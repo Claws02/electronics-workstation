@@ -179,6 +179,30 @@ table{border-collapse:collapse;width:100%;min-width:560px;text-align:left}
 .form-actions .danger-button{margin-top:0}
 .form-errors{margin-bottom:12px}
 
+/* ---------- Guided intake + detail level (0.6.0) ---------- */
+.intake-card{border:1px solid #2f5f5c;background:linear-gradient(130deg,rgba(20,52,52,.6),rgba(17,29,43,.85));border-radius:12px;padding:20px 24px;margin-bottom:22px;display:grid;gap:12px;min-width:0}
+.intake-card h2{font:700 17px Manrope;margin:0;color:#eaf0f7}
+.preset-chips .chip{font-size:12px}
+.intake-form{display:grid;gap:14px;min-width:0}
+.intake-form .micro-note{margin:0}
+.intake-field{display:grid;gap:6px;min-width:0}
+.intake-field .field-label{margin:0}
+.intake-form .block-details .intake-field{margin-top:12px}
+.intake-form .form-actions{margin:0}
+.intake-form .form-errors{margin:0;padding:10px 14px 10px 30px;border-radius:8px;border:1px solid #6a3138;font-size:12px}
+.intake-result{display:grid;gap:10px;min-width:0}
+.intake-chosen{margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:#c9d6df}
+.intake-result .input-checklist{margin:0}
+.intake-notes{font-size:12px;color:#a9bac8;line-height:1.5;overflow-wrap:anywhere}
+.intake-result .notice{margin-top:0}
+.detail-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 4px;font-size:11px;color:#8195a7}
+.detail-toggle{display:inline-flex;border:1px solid #31504f;border-radius:7px;overflow:hidden}
+.detail-toggle button{background:transparent;border:0;border-left:1px solid #31504f;color:#8ddfd1;font-size:11px;padding:6px 11px;cursor:pointer}
+.detail-toggle button:first-child{border-left:0}
+.detail-toggle button.on{background:#1d4744;color:#e6f6f4;font-weight:700}
+.more-specs{display:block;font-size:10px;color:#7f95a8;margin:-4px 0 8px}
+.unknown-pill.ds-pill{color:#9fc6ef;background:#1c2d42}
+
 /* ---------- Decisions + your data (0.5.0) ---------- */
 .muted{color:#8195a7;font-size:12px;line-height:1.45}
 .shortlist li.chosen{background:#17403a;outline:1px solid #3d8c7f}
@@ -392,7 +416,7 @@ table{border-collapse:collapse;width:100%;min-width:560px;text-align:left}
   .chip{font-size:13px;min-height:40px}
   .unit-field{max-width:none}
   .unit-box input,.unit-select,.tolerance input,.add-check select{font-size:16px;min-height:44px}
-  .range-fields .unit-field{flex:1 1 110px}
+  .range-fields .unit-field{flex:1 1 130px}
   .add-check select{max-width:none}
   .form-card{padding:14px}
   .form-field>input,.form-field>select,.qual-select{font-size:16px;min-height:44px;max-width:none}
@@ -434,4 +458,11 @@ table{border-collapse:collapse;width:100%;min-width:560px;text-align:left}
   .decision-why summary{min-height:40px}
   .data-counts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .choose-form .usecase-input{font-size:16px}
+  .intake-card{padding:14px}
+  .part-card header{flex-wrap:wrap}
+  .part-card header>div{min-width:0;flex:1 1 180px}
+  .preset-chips .chip{font-size:13px}
+  .detail-toggle button{min-height:40px;font-size:13px;padding:8px 12px}
+  .intake-chosen,.intake-notes{font-size:13px}
+  .more-specs{font-size:12px}
 }
