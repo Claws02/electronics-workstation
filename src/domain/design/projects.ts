@@ -1,3 +1,4 @@
+import type { SelectionDecision } from "./decisions";
 import type { PowerRailInputs } from "./powerRail";
 
 /**
@@ -21,6 +22,8 @@ export interface Project {
   shortlist: ShortlistEntry[];
   /** Power-rail wizard inputs per subsystem id (subsystems sized by the wizard). */
   powerRails: Record<string, PowerRailInputs>;
+  /** The part chosen per subsystem id, with a snapshot of why (see decisions.ts). */
+  decisions: Record<string, SelectionDecision>;
   createdAt: string;
   updatedAt: string;
 }
@@ -39,7 +42,7 @@ export function nameFromIdea(idea: string): string {
 }
 
 export function createProject(idea: string, architectureId: string | undefined, now = new Date().toISOString(), id = newId()): Project {
-  return { id, name: nameFromIdea(idea), idea: idea.trim(), architectureId, notes: {}, shortlist: [], powerRails: {}, createdAt: now, updatedAt: now };
+  return { id, name: nameFromIdea(idea), idea: idea.trim(), architectureId, notes: {}, shortlist: [], powerRails: {}, decisions: {}, createdAt: now, updatedAt: now };
 }
 
 export function touch(project: Project, now = new Date().toISOString()): Project {
@@ -51,10 +54,14 @@ export function isShortlisted(project: Project, componentId: string, subsystemId
 }
 
 export function toggleShortlist(project: Project, componentId: string, subsystemId: string, now = new Date().toISOString()): Project {
-  const shortlist = isShortlisted(project, componentId, subsystemId)
+  const removing = isShortlisted(project, componentId, subsystemId);
+  const shortlist = removing
     ? project.shortlist.filter((e) => !(e.componentId === componentId && e.subsystemId === subsystemId))
     : [...project.shortlist, { componentId, subsystemId, addedAt: now }];
-  return { ...project, shortlist, updatedAt: now };
+  // Removing the chosen part from the shortlist also withdraws the decision.
+  const decisions = { ...project.decisions };
+  if (removing && decisions[subsystemId]?.componentId === componentId) delete decisions[subsystemId];
+  return { ...project, shortlist, decisions, updatedAt: now };
 }
 
 export function shortlistFor(project: Project, subsystemId: string): string[] {

@@ -128,7 +128,7 @@ table{border-collapse:collapse;width:100%;min-width:560px;text-align:left}
 .primary-button,.text-button,.select-button,.link-button,.danger-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;line-height:1.2}
 .primary-button{margin-top:0}
 .primary-button:hover{background:#79e3d1}
-.link-button{color:#80d6c8;font-size:11px;padding:7px 4px}
+.link-button{color:#80d6c8;font-size:11px;padding:7px 4px;background:transparent;border:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .danger-button{margin-top:34px;background:transparent;border:1px solid #5a3036;color:#f0a0a0;border-radius:7px;padding:9px 13px;font-size:11px}
 .icon-button.small{height:32px;width:32px;color:#93a6b8}
 .icon-button:hover{background:#1a2938}
@@ -178,6 +178,36 @@ table{border-collapse:collapse;width:100%;min-width:560px;text-align:left}
 .form-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0 20px}
 .form-actions .danger-button{margin-top:0}
 .form-errors{margin-bottom:12px}
+
+/* ---------- Decisions + your data (0.5.0) ---------- */
+.muted{color:#8195a7;font-size:12px;line-height:1.45}
+.shortlist li.chosen{background:#17403a;outline:1px solid #3d8c7f}
+.shortlist-actions{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.text-button.small{padding:5px 10px;font-size:11px;min-height:32px}
+.choose-form,.decision{display:grid;gap:8px;margin-top:12px;padding:12px 14px;border:1px solid #2f5f5c;border-radius:10px;background:#0f2526;min-width:0}
+.choose-form .form-actions,.decision .form-actions{margin:2px 0 0}
+.choose-form .field-label{margin:4px 0 0}
+.choose-head,.decision-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:#dbe6ee}
+.decision-head{justify-content:flex-start;color:#bfe9e0}.decision-head svg{color:#75dbb4;flex-shrink:0}
+.choose-head b,.decision-head b{font-family:'DM Mono',monospace;font-weight:500}
+.decision-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:#8ea2b4}
+.decision-note{margin:0;font-size:12px;color:#c9d6df;font-style:italic;overflow-wrap:anywhere}
+.decision .notice{margin-top:2px}
+.decision-why summary{cursor:pointer;font-size:12px;color:#8ddfd1;min-height:28px;display:flex;align-items:center}
+.decision-why .plain-list{font-size:11px;color:#a9bac8;overflow-wrap:anywhere}
+.block-card.chosen{border-color:#3d8c7f}
+.data-card{max-width:640px}
+.data-counts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0}
+.data-counts div{border:1px solid #243646;border-radius:8px;padding:8px 10px;background:#0c1825}
+.data-counts dt{font-size:11px;color:#8195a7}
+.data-counts dd{margin:2px 0 0;font:600 18px 'DM Mono',monospace;color:#e6eef4}
+.file-pick{position:relative;display:inline-flex;align-items:center;gap:7px;justify-self:start;border:1px solid #31504f;color:#8ddfd1;border-radius:7px;padding:9px 13px;font-size:12px;cursor:pointer}
+.file-pick:focus-within{outline:2px solid #58cbbb;outline-offset:2px}
+.file-pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;font-size:16px}
+.import-preview{display:grid;gap:10px;padding:12px;border:1px dashed #36505e;border-radius:10px;min-width:0}
+.import-preview p{margin:0;font-size:12px;color:#c9d6df;overflow-wrap:anywhere}
+.import-warnings{margin:0;padding-left:18px;font-size:12px;color:#e0c27e;display:grid;gap:4px}
+.data-card .banner{margin:0}
 
 /* ---------- Requirement editor (0.3.0) ---------- */
 .req-editor{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-top:6px}
@@ -398,4 +428,10 @@ table{border-collapse:collapse;width:100%;min-width:560px;text-align:left}
   .banner{flex-wrap:wrap;font-size:13px}
   .compare-chip{font-size:13px}
   .icon-button.small{height:40px;width:40px}
+  .text-button.small{min-height:40px;font-size:13px}
+  .file-pick{min-height:44px;font-size:13px}
+  .decision-meta,.decision-why summary{font-size:12px}
+  .decision-why summary{min-height:40px}
+  .data-counts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .choose-form .usecase-input{font-size:16px}
 }

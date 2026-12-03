@@ -32,6 +32,12 @@ Work one task at a time; check in after each.
 - [x] Boundary, missing-data, conflicting-condition tests. Requirement templates per category (`src/domain/requirements.ts`). Saved state v1 → v2 migration.
 
 ## Task D — database-ready contracts and migration plan
+- [x] Versioned data contracts (`CONTRACT_VERSION` 1.0.0, `ENGINE_VERSION`) and row mappers for schemas, parts, facts, sources, projects, requirements, shortlists, decisions and rule results (`src/domain/contracts/`).
+- [x] PostgreSQL schema `db/migrations/0001_initial.sql`, tested against a real in-memory Postgres (PGlite, dev-only): loads the app's data, answers canonical-unit queries, rejects duplicate MPNs, bad qualifiers, two-valued facts, unknown parameter keys, non-http links, and a second current decision.
+- [x] Migration plan: `docs/DATA_MIGRATION.md` (entity map, import order, ids, duplicates, versioning, rollback).
+- [x] Backup file: Your data page exports everything on the device as one file; import previews counts and warnings, then merges (newer copy wins) or replaces. Same validation as saved state.
+- [x] "Choose this part" on each building block: saves the part, a note, and a snapshot of the requirements, verdict and checks; warns when today's evaluation differs.
+
 ## Task E — DC-DC regulator user journey
 - [x] Inputs in the project's regulator sizing: source, output voltage, continuous + peak current, efficiency target, hottest ambient, heat budget, mounting.
 - [x] "Inputs: n of m given" checklist says what is given, assumed (85% efficiency) or skipped, and what each gap costs.

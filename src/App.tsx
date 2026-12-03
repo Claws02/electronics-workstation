@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Activity, ArrowDownUp, ChevronRight, Library, Lightbulb, Menu, Search, X, Zap } from "lucide-react";
+import { Activity, ArrowDownUp, ChevronRight, HardDrive, Library, Lightbulb, Menu, Search, X, Zap } from "lucide-react";
 import { buildCatalog } from "./data/catalog";
 import { getArchitecture } from "./domain/design/architectures";
 import { schemaRegistry } from "./domain/schema";
 import ComparePage from "./ui/pages/ComparePage";
+import DataPage from "./ui/pages/DataPage";
 import PartFormPage from "./ui/pages/PartFormPage";
 import PartsPage from "./ui/pages/PartsPage";
 import ProjectPage from "./ui/pages/ProjectPage";
@@ -11,6 +12,7 @@ import ProjectsPage from "./ui/pages/ProjectsPage";
 import { ReferencePage, ReferencesPage } from "./ui/pages/ReferencesPages";
 import RoadmapPage from "./ui/pages/RoadmapPage";
 import { navSection, type Route } from "./ui/route";
+import { APP_VERSION } from "./ui/state/backup";
 import { useAppState } from "./ui/state/useAppState";
 import { useRoute } from "./ui/useRoute";
 
@@ -21,6 +23,7 @@ const NAV_ITEMS: Array<{ section: Section; label: string; route: Route; icon: ty
   { section: "parts", label: "Find parts", route: { page: "parts" }, icon: Search },
   { section: "compare", label: "Compare", route: { page: "compare" }, icon: ArrowDownUp },
   { section: "references", label: "Reference designs", route: { page: "references" }, icon: Library },
+  { section: "data", label: "Your data", route: { page: "data" }, icon: HardDrive },
   { section: "roadmap", label: "Roadmap", route: { page: "roadmap" }, icon: Activity }
 ];
 
@@ -84,7 +87,7 @@ export default function App() {
         <div className="sidebar-bottom">
           <div className="data-status"><span className="pulse-dot" /> Saved on this device</div>
           <p>{store.state.projects.length} project(s) · {buildCatalog(store.state.userParts).components.length} parts</p>
-          <div className="version">FOUNDATION BUILD 0.4.0</div>
+          <div className="version">FOUNDATION BUILD {APP_VERSION}</div>
         </div>
       </aside>
 
@@ -114,6 +117,7 @@ export default function App() {
         {route.page === "references" && <ReferencesPage navigate={navigate} />}
         {route.page === "reference" && <ReferencePage id={route.id} store={store} navigate={navigate} />}
         {route.page === "roadmap" && <RoadmapPage />}
+        {route.page === "data" && <DataPage store={store} />}
 
         <footer><span>CIRCUIT INTELLIGENCE WORKSTATION</span><span>Engineering decisions require primary-source verification.</span></footer>
       </main>
@@ -131,5 +135,6 @@ function pageTitle(route: Route, projects: { id: string; name: string }[]): stri
     case "references": return "Reference designs";
     case "reference": return getArchitecture(route.id)?.name ?? "Reference design";
     case "roadmap": return "Roadmap";
+    case "data": return "Your data";
   }
 }

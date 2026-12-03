@@ -11,7 +11,9 @@ export type Route =
   | { page: "compare" }
   | { page: "references" }
   | { page: "reference"; id: string }
-  | { page: "roadmap" };
+  | { page: "roadmap" }
+  /** Backup, restore and what is stored on this device. */
+  | { page: "data" };
 
 export function parseRoute(hash: string): Route {
   const raw = hash.replace(/^#\/?/, "");
@@ -43,6 +45,8 @@ export function parseRoute(hash: string): Route {
       return parts[1] ? { page: "reference", id: parts[1] } : { page: "references" };
     case "roadmap":
       return { page: "roadmap" };
+    case "data":
+      return { page: "data" };
     default:
       return { page: "projects" };
   }
@@ -79,11 +83,13 @@ export function formatRoute(route: Route): string {
       return `#/references/${encodeURIComponent(route.id)}`;
     case "roadmap":
       return "#/roadmap";
+    case "data":
+      return "#/data";
   }
 }
 
 /** Which top-level navigation item a route belongs to. */
-export function navSection(route: Route): "projects" | "parts" | "compare" | "references" | "roadmap" {
+export function navSection(route: Route): "projects" | "parts" | "compare" | "references" | "roadmap" | "data" {
   if (route.page === "project") return "projects";
   if (route.page === "reference") return "references";
   if (route.page === "partForm") return "parts";

@@ -148,6 +148,22 @@ async function phoneRun(browser, origin, name, device) {
   await page.reload({ waitUntil: "networkidle" });
   check((await page.locator(".block-card.done .shortlist li").count()) === 1, tag("shortlist lost after reload"));
 
+  // 4a. Choose the shortlisted part with a note; the choice and its snapshot survive a reload
+  const powerBlock = page.locator(".block-card", { hasText: "Electronics power rail" });
+  await powerBlock.locator(".shortlist").getByRole("button", { name: /^Choose / }).tap();
+  check(await powerBlock.locator(".choose-form .status").first().isVisible(), tag("choose form should preview the verdict"));
+  await powerBlock.getByLabel(/Why this part/).fill("QA: wide input range");
+  await layoutProblems(page, tag("choose form"));
+  await powerBlock.getByRole("button", { name: /Save choice/ }).tap();
+  await pause(page);
+  check(/Chosen:/.test(await powerBlock.locator(".decision").innerText().catch(() => "")), tag("decision should show 'Chosen:'"));
+  check(/QA: wide input range/.test(await powerBlock.locator(".decision-note").innerText().catch(() => "")), tag("decision note missing"));
+  check(/1 chosen/.test(await page.locator(".progress").innerText()), tag("progress should count 1 chosen"));
+  await page.reload({ waitUntil: "networkidle" });
+  check(await page.locator(".block-card.chosen .decision").isVisible(), tag("decision lost after reload"));
+  await layoutProblems(page, tag("decision"));
+  await page.screenshot({ path: path.join(SHOTS, `${name}-4a-decision.png`), fullPage: true });
+
   // 4b. Regulator journey: add a part from its datasheet, see the thermal estimate, compare
   await page.locator(".block-card", { hasText: "Electronics power rail" }).getByRole("button", { name: /Find parts/ }).tap();
   await pause(page);
@@ -290,6 +306,27 @@ async function phoneRun(browser, origin, name, device) {
 
   await openDrawerAndGo(page, "Roadmap");
   await layoutProblems(page, tag("roadmap"));
+
+  // 8. Your data: export a backup, then import it back (merge) and see the preview + result
+  await openDrawerAndGo(page, "Your data");
+  check(/Projects\s*1/.test(await page.locator(".data-counts").first().innerText()), tag("data page should count 1 project"));
+  await layoutProblems(page, tag("data"));
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Download backup/ }).tap()]);
+  check(/^circuit-workstation-backup-\d{4}-\d{2}-\d{2}\.json$/.test(download.suggestedFilename()), tag(`backup file name ${download.suggestedFilename()}`));
+  const file = path.join(SHOTS, `${name}-backup.json`);
+  await download.saveAs(file);
+  const backup = JSON.parse(fs.readFileSync(file, "utf8"));
+  check(backup.format === "ciw-backup" && backup.data.projects.length === 1, tag("backup file content"));
+  check(Object.keys(backup.data.projects[0].decisions || {}).length === 1, tag("backup should include the decision"));
+  await page.getByLabel("Choose backup file").setInputFiles({ name: "not-a-backup.json", mimeType: "application/json", buffer: Buffer.from("{\"hello\":1}") });
+  check(await page.locator(".data-card .banner-error").waitFor({ timeout: 3000 }).then(() => true, () => false), tag("a non-backup file should be refused"));
+  await page.getByLabel("Choose backup file").setInputFiles(file);
+  check(await page.locator(".import-preview").waitFor({ timeout: 3000 }).then(() => true, () => false), tag("import preview not shown"));
+  await layoutProblems(page, tag("import preview"));
+  await page.screenshot({ path: path.join(SHOTS, `${name}-8-data.png`), fullPage: true });
+  await page.getByRole("button", { name: /Merge into this device/ }).tap();
+  check(/Merged\. Added 0 project/.test(await page.locator(".data-card .banner[role=status]").innerText().catch(() => "")), tag("merge result should report nothing new"));
+  fs.unlinkSync(file);
 
   check(errors.length === 0, tag(`console errors: ${errors.join(" | ")}`));
   await ctx.close();

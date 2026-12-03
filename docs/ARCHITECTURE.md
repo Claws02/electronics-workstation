@@ -126,7 +126,10 @@ A component's specification value should include:
 
 Do not mix a user requirement with a datasheet absolute maximum without explicitly explaining the distinction. A nominal operating requirement should normally be checked against recommended operating limits, not merely absolute maximum ratings.
 
-### Implemented in Phase 1 (0.3.0)
+### Implemented in Phase 1 (0.3.0–0.5.0)
+
+- Database contracts, the PostgreSQL schema and the device → server plan: see `docs/DATA_MIGRATION.md`.
+- Decisions: `src/domain/design/decisions.ts` saves a requirements + verdict snapshot per building block; `decisionDrift` explains what changed since.
 
 - Units: `src/domain/units/`. Values are stored canonical (SI, °C, %, bits). Memory sizes use 1024 (KB = 1024 B); data rates use SI. "g" resolves by the field's dimension (gram or standard gravity). Cross-dimension conversion throws.
 - Records: each parameter holds a list of `SpecValue`s (canonical value, qualifier, source text, unit, conditions, source id, confidence); min/typ/max/abs values are never collapsed.

@@ -1,13 +1,16 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Calculator, Search, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Calculator, CheckCircle2, Search, Trash2, X } from "lucide-react";
 import { buildCatalog } from "../../data/catalog";
 import { getArchitecture, REFERENCE_ARCHITECTURES, type Subsystem } from "../../domain/design/architectures";
 import { matchIdea } from "../../domain/design/matchIdea";
 import { CHEMISTRIES, inputChecklist, sizePowerRail, type BatteryChemistry, type PowerRailInputs, type PowerSource } from "../../domain/design/powerRail";
-import { shortlistFor, toggleShortlist, touch, type Project } from "../../domain/design/projects";
+import { clearDecision, decisionDrift, makeDecision, setDecision } from "../../domain/design/decisions";
+import { newId, shortlistFor, toggleShortlist, touch, type Project } from "../../domain/design/projects";
+import { activeRequirements } from "../../domain/design/selection";
+import { evaluateCandidate } from "../../domain/evaluate";
 import { schemaRegistry } from "../../domain/schema";
-import type { ComponentRecord } from "../../domain/types";
-import { Notice, SearchLinks } from "../components/common";
+import type { ComponentRecord, Requirement } from "../../domain/types";
+import { Notice, SearchLinks, StatusPill } from "../components/common";
 import type { Route } from "../route";
 import type { AppStore } from "../state/useAppState";
 
@@ -30,6 +33,7 @@ export default function ProjectPage({ store, navigate, id }: { store: AppStore; 
   const arch = getArchitecture(project.architectureId);
   const catalog = buildCatalog(store.state.userParts).components;
   const covered = arch ? arch.subsystems.filter((s) => shortlistFor(project, s.id).length > 0).length : 0;
+  const chosen = arch ? arch.subsystems.filter((s) => project.decisions[s.id]).length : 0;
 
   function remove() {
     if (window.confirm(`Delete “${project!.name}”? This can't be undone.`)) {
@@ -66,11 +70,12 @@ export default function ProjectPage({ store, navigate, id }: { store: AppStore; 
           )}
           <div className="progress">
             <div className="progress-track"><span style={{ width: `${(covered / arch.subsystems.length) * 100}%` }} /></div>
-            <small>{covered} of {arch.subsystems.length} building blocks have a shortlisted part</small>
+            <small>{covered} of {arch.subsystems.length} building blocks have a shortlisted part · {chosen} chosen</small>
           </div>
           <div className="block-list">
             {arch.subsystems.map((sub) => (
-              <SubsystemCard key={sub.id} project={project} subsystem={sub} save={save} navigate={navigate} catalog={catalog} />
+              <SubsystemCard key={sub.id} project={project} subsystem={sub} save={save} navigate={navigate} catalog={catalog}
+                edited={sub.categoryId ? store.state.categoryRequirements[sub.categoryId] : undefined} />
             ))}
           </div>
         </>
@@ -110,8 +115,9 @@ function ArchitecturePicker({ project, onPick }: { project: Project; onPick: (id
   );
 }
 
-function SubsystemCard({ project, subsystem: sub, save, navigate, catalog }: {
+function SubsystemCard({ project, subsystem: sub, save, navigate, catalog, edited }: {
   catalog: ComponentRecord[];
+  edited?: Requirement[];
   project: Project;
   subsystem: Subsystem;
   save: (fn: (p: Project) => Project) => void;
@@ -122,24 +128,65 @@ function SubsystemCard({ project, subsystem: sub, save, navigate, catalog }: {
   const rail = project.powerRails[sub.id];
   // Open the sizing panel only if nothing was saved when the page loaded; never snap it shut after saving.
   const [sizingOpenAtStart] = useState(!rail);
+  const [choosing, setChoosing] = useState<string | undefined>();
+  const [note, setNote] = useState("");
+  const schema = sub.categoryId ? schemaRegistry.latest(sub.categoryId) : undefined;
+  const active = schema ? activeRequirements(schema, { rail, edited }) : undefined;
+  const decision = project.decisions[sub.id];
+  const chosenPart = decision ? catalog.find((c) => c.id === decision.componentId) : undefined;
+  const current = decision && schema && active && chosenPart ? evaluateCandidate(chosenPart, active.requirements, schema, undefined, active.extraChecks) : undefined;
   return (
-    <article className={shortlisted.length ? "block-card done" : "block-card"}>
+    <article className={decision ? "block-card done chosen" : shortlisted.length ? "block-card done" : "block-card"}>
       <header>
         <h3>{sub.name}</h3>
         <span className={categoryLabel ? "category-chip" : "category-chip none"}>{categoryLabel ?? "Not in catalog yet"}</span>
       </header>
       <p className="block-role">{sub.role}</p>
 
+      {decision && !choosing && (
+        <DecisionView decision={decision} current={current}
+          onChange={() => setChoosing(decision.componentId)}
+          onClear={() => { if (window.confirm(`Clear the choice of ${decision.componentLabel}? The part stays on the shortlist.`)) save((p) => clearDecision(p, sub.id)); }} />
+      )}
+
       {shortlisted.length > 0 && (
         <ul className="shortlist">
           {shortlisted.map((c) => (
-            <li key={c.id}>
+            <li key={c.id} className={decision?.componentId === c.id ? "chosen" : undefined}>
               <span><b>{c.manufacturerPartNumber}</b> {c.manufacturer}</span>
-              <button className="icon-button small" aria-label={`Remove ${c.manufacturerPartNumber} from shortlist`} onClick={() => save((p) => toggleShortlist(p, c.id, sub.id))}><X size={15} /></button>
+              <span className="shortlist-actions">
+                {schema && decision?.componentId !== c.id && (
+                  <button className="text-button small" onClick={() => { setChoosing(c.id); setNote(decision?.note ?? ""); }} aria-label={`Choose ${c.manufacturerPartNumber} for ${sub.name}`}>Choose</button>
+                )}
+                <button className="icon-button small" aria-label={`Remove ${c.manufacturerPartNumber} from shortlist`} onClick={() => save((p) => toggleShortlist(p, c.id, sub.id))}><X size={15} /></button>
+              </span>
             </li>
           ))}
         </ul>
       )}
+
+      {choosing && schema && (() => {
+        const c = shortlisted.find((x) => x.id === choosing);
+        if (!c) return null;
+        const preview = evaluateCandidate(c, active!.requirements, schema, undefined, active!.extraChecks);
+        return (
+          <div className="choose-form">
+            <div className="choose-head"><span>Choose <b>{c.manufacturerPartNumber}</b> for {sub.name}</span><StatusPill status={preview.status} /></div>
+            <small className="muted">Saves today's requirements ({active!.origin === "design" ? "from your sizing" : active!.origin === "edited" ? "your edited set" : "the default set"}) and this verdict with the choice, so you can see later why it was made.</small>
+            <label className="field-label" htmlFor={`choose-note-${sub.id}`}>Why this part? (optional)</label>
+            <textarea id={`choose-note-${sub.id}`} className="usecase-input" rows={2} placeholder="e.g. in stock, wide input, already used on another board" value={note} onChange={(e) => setNote(e.target.value)} />
+            <div className="form-actions">
+              <button className="primary-button" onClick={() => {
+                const d = makeDecision({ id: newId(), subsystemId: sub.id, component: c, requirements: active!.requirements, schema, extraChecks: active!.extraChecks, note });
+                save((p) => setDecision(p, d));
+                setChoosing(undefined);
+                setNote("");
+              }}><CheckCircle2 size={15} /> Save choice</button>
+              <button className="link-button" onClick={() => setChoosing(undefined)}>Cancel</button>
+            </div>
+          </div>
+        );
+      })()}
 
       <div className="block-actions">
         {sub.categoryId ? (
@@ -175,6 +222,43 @@ function SubsystemCard({ project, subsystem: sub, save, navigate, catalog }: {
           onChange={(e) => save((p) => ({ ...p, notes: { ...p.notes, [sub.id]: e.target.value } }))} />
       </details>
     </article>
+  );
+}
+
+function DecisionView({ decision, current, onChange, onClear }: {
+  decision: Project["decisions"][string];
+  current: ReturnType<typeof evaluateCandidate> | undefined;
+  onChange: () => void;
+  onClear: () => void;
+}) {
+  const drift = decisionDrift(decision, current);
+  return (
+    <div className="decision">
+      <div className="decision-head">
+        <CheckCircle2 size={16} />
+        <span>Chosen: <b>{decision.componentLabel}</b></span>
+      </div>
+      <div className="decision-meta">
+        <span>Verdict when chosen:</span> <StatusPill status={decision.verdict} />
+        <span>· {new Date(decision.decidedAt).toLocaleDateString()}</span>
+      </div>
+      {decision.note && <p className="decision-note">“{decision.note}”</p>}
+      {drift.changed && (
+        <Notice tone="warn">
+          <strong>Things have changed since this choice</strong>
+          <ul className="plain-list">{drift.changes.map((c) => <li key={c}>{c}</li>)}</ul>
+          <p>Review the part again, then choose it again to record today's check, or pick another.</p>
+        </Notice>
+      )}
+      <details className="decision-why">
+        <summary>Requirements and checks saved with this choice ({decision.checks.length})</summary>
+        <ul className="plain-list">{decision.checks.map((c) => <li key={c.paramKey}><b>{c.label}:</b> {c.status.replace("_", " ")} · {c.explanation}</li>)}</ul>
+      </details>
+      <div className="form-actions">
+        {current && drift.changed && <button className="text-button small" onClick={onChange}>Re-check and choose again</button>}
+        <button className="link-button" onClick={onClear}>Clear choice</button>
+      </div>
+    </div>
   );
 }
 

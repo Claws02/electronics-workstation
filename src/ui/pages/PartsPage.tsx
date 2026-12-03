@@ -1,13 +1,11 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, Check, FilePlus2, Pencil, Plus, RotateCcw, Search } from "lucide-react";
 import { buildCatalog } from "../../data/catalog";
-import { thermalChecks } from "../../domain/design/thermal";
+import { activeRequirements } from "../../domain/design/selection";
 import { isUserPart } from "../../domain/userParts";
 import { getArchitecture } from "../../domain/design/architectures";
-import { sizePowerRail } from "../../domain/design/powerRail";
 import { isShortlisted, toggleShortlist, touch } from "../../domain/design/projects";
 import { rankCandidates } from "../../domain/evaluate";
-import { requirementsFromDesign, templateRequirements } from "../../domain/requirements";
 import { schemaRegistry } from "../../domain/schema";
 import { completeness } from "../../domain/specs";
 import type { Requirement } from "../../domain/types";
@@ -36,11 +34,10 @@ export default function PartsPage({ store, navigate, route }: { store: AppStore;
 
   // Requirements: the project's sized power rail wins, then the user's edits, then the template.
   const rail = project && subsystem && category === "dc-dc-converter" ? project.powerRails[subsystem.id] : undefined;
-  const railResult = rail ? sizePowerRail(rail) : undefined;
-  const derived = schema && railResult?.ok ? requirementsFromDesign(schema, railResult.requirements) : undefined;
   const edited = category ? store.state.categoryRequirements[category] : undefined;
-  const template = useMemo(() => (schema ? templateRequirements(schema) : []), [schema]);
-  const requirements: Requirement[] = derived ?? edited ?? template;
+  const active = schema ? activeRequirements(schema, { rail, edited }) : undefined;
+  const requirements: Requirement[] = active?.requirements ?? [];
+  const derived = active?.origin === "design" ? active.requirements : undefined;
   const [editorVersion, setEditorVersion] = useState(0);
 
   const catalog = buildCatalog(store.state.userParts).components;
@@ -53,7 +50,7 @@ export default function PartsPage({ store, navigate, route }: { store: AppStore;
   const inCategory = catalog.filter((c) => !category || c.categoryId === category);
   const q = query.trim().toLowerCase();
   const visible = inCategory.filter((c) => !q || [c.name, c.manufacturer, c.manufacturerPartNumber, schemaOf(c)?.label ?? "", ...c.tags].join(" ").toLowerCase().includes(q));
-  const ranked = schema ? rankCandidates(visible, requirements, schema, (c) => completeness(c, schema), rail && railResult?.ok ? (c) => thermalChecks(c, schema, rail) : undefined) : undefined;
+  const ranked = schema ? rankCandidates(visible, requirements, schema, (c) => completeness(c, schema), active?.extraChecks) : undefined;
   const addPart = () => navigate({ page: "partForm", category: category ?? "dc-dc-converter", projectId: route.projectId, subsystemId: route.subsystemId });
 
   function setCategory(id: string | undefined) {

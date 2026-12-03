@@ -13,6 +13,9 @@ Requirements-first electronics component selection workstation. React + TS + Vit
 - `src/domain/units/`: dimension → canonical unit contract, unit table, `parseQuantity`/`parseRange`, `formatQuantity`.
 - `src/domain/types.ts` (ComponentRecord, SpecValue, Requirement), `specs.ts` (build/validate records from source text), `evaluate.ts` (schema-driven checks), `requirements.ts` (templates, design → requirements), `compare.ts`.
 - `src/domain/design/`: reference architectures, idea matching, power-rail sizing + input checklist, thermal estimate, project model (pure, tested).
+- `src/domain/design/decisions.ts` (choose a part: requirements + verdict snapshot, drift) and `selection.ts` (`activeRequirements`: sized rail → edited → template).
+- `src/domain/contracts/`: DB row contracts + mappers (`CONTRACT_VERSION`, `ENGINE_VERSION`); `db/migrations/*.sql` tested with PGlite in `contracts/__tests__/postgres.test.ts`.
+- `src/ui/state/backup.ts`: backup file (export / parse / merge / replace), same validation as `persist.ts`; `APP_VERSION` lives here.
 - `src/domain/userParts.ts`: parts entered from datasheets (stored as text, rebuilt via `buildRecord`); `src/data/catalog.ts` merges them with the samples.
 - `src/data/sampleComponents.ts`: unverified seed records authored as source text (`q("4.5 V", "rec_min")`), resolved at load.
 - `src/App.tsx` (shell, drawer, routing) + `src/ui/` (hash routes, persisted state, pages, components). UI only: no engineering logic in React components.
@@ -30,6 +33,7 @@ Requirements-first electronics component selection workstation. React + TS + Vit
 - Add/change a category: `docs/ADDING_A_CATEGORY.md`
 - Product brief and guardrails: `docs/CONTINUATION_PROMPT.md` (long; read sections as needed)
 - Architecture/data model: `docs/ARCHITECTURE.md`
+- DB contracts, migrations, device → server import: `docs/DATA_MIGRATION.md`
 
 ## Don't read
 - `docs/schemas/*` (generated; read the source in `categories/`), `package-lock.json`, `dist/`.
