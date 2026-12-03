@@ -6,6 +6,7 @@ Requirements-first electronics component selection workstation. React + TS + Vit
 - `npm run check`: type-check (`tsc -b`) and Vitest. Must pass before any commit.
 - `npm run schemas:sync`: run after editing anything in `src/domain/schema/categories/`; commit the lock and `docs/schemas/` with it.
 - `npm run build`: production build.
+- `npm run qa:mobile` (after build): Playwright smoke test on 320px / iPhone 13 / Pixel 7 + desktop: no overflow, tap targets, drawer, install assets. Run after any UI or CSS change.
 
 ## Map
 - `src/domain/schema/`: category schema registry (types, validate, registry, lock, dictionary, categories/).

@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "schemas:sync": "vite-node scripts/sync-schemas.ts",
-    "check": "tsc -b && vitest run"
+    "check": "tsc -b && vitest run",
+    "qa:mobile": "node qa/mobile-smoke.cjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

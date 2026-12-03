@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Activity, ArrowDownUp, BookOpen, Boxes, ChevronRight, CircleHelp, Database, FileText, Filter, Gauge, Layers3, Search, ShieldCheck, SlidersHorizontal, Sparkles, Zap } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Activity, ArrowDownUp, BookOpen, Boxes, ChevronRight, CircleHelp, Database, FileText, Filter, Gauge, Layers3, Menu, Search, ShieldCheck, SlidersHorizontal, Sparkles, X, Zap } from "lucide-react";
 import { sampleComponents } from "./data/sampleComponents";
 import { rankCandidates } from "./domain/evaluate";
 import { buildComparison } from "./domain/compare";
@@ -7,6 +7,13 @@ import type { ComponentRequirement } from "./domain/types";
 import StatusPill from "./components/StatusPill";
 
 type Tab = "discover" | "compare" | "library" | "roadmap";
+
+const NAV_ITEMS: Array<{ tab: Tab; label: string; title: string; icon: typeof Search }> = [
+  { tab: "discover", label: "Component discovery", title: "Component discovery", icon: Search },
+  { tab: "compare", label: "Compare components", title: "Comparison", icon: ArrowDownUp },
+  { tab: "library", label: "Component library", title: "Library", icon: Database },
+  { tab: "roadmap", label: "Development roadmap", title: "Roadmap", icon: Activity }
+];
 
 const starterRequirements: ComponentRequirement[] = [
   { key: "inputVoltageMin", label: "Minimum input voltage", operator: "lte", value: 18, unit: "V", required: false, weight: 1 },
@@ -22,6 +29,9 @@ export default function App() {
   const [showRequirements, setShowRequirements] = useState(false);
   const [requirements, setRequirements] = useState<ComponentRequirement[]>(starterRequirements);
   const [useCase, setUseCase] = useState("6S drone power distribution / regulated 5V rail");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
 
   const categories = ["All categories", ...Array.from(new Set(sampleComponents.map(c => c.category)))];
 
@@ -36,6 +46,32 @@ export default function App() {
   const selected = sampleComponents.filter(c => selectedIds.includes(c.id));
   const comparison = buildComparison(selected);
 
+  // Mobile navigation drawer: lock page scroll, close on Escape, move focus in and back out.
+  useEffect(() => {
+    if (!menuOpen) return;
+    document.body.classList.add("drawer-open");
+    drawerRef.current?.querySelector<HTMLButtonElement>(".nav-item.active")?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeMenu(); };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.classList.remove("drawer-open");
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  function closeMenu() {
+    setMenuOpen(false);
+    menuButtonRef.current?.focus();
+  }
+
+  function goTo(next: Tab) {
+    setTab(next);
+    setMenuOpen(false);
+    window.scrollTo({ top: 0 });
+  }
+
+  const pageTitle = NAV_ITEMS.find(n => n.tab === tab)!.title;
+
   function toggleSelected(id: string) {
     setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
   }
@@ -49,17 +85,26 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
+      <header className="mobile-header">
+        <button ref={menuButtonRef} className="icon-button" aria-label="Open navigation menu" aria-expanded={menuOpen} aria-controls="app-drawer" onClick={() => setMenuOpen(true)}><Menu size={22}/></button>
+        <div className="mobile-title">{pageTitle}</div>
+        <button className="mobile-compare" aria-label={`Comparison, ${selectedIds.length} selected`} onClick={() => goTo("compare")}><ArrowDownUp size={18}/><span>{selectedIds.length}</span></button>
+      </header>
+      <div className={menuOpen ? "drawer-scrim visible" : "drawer-scrim"} onClick={closeMenu} aria-hidden="true"/>
+
+      <aside id="app-drawer" ref={drawerRef} className={menuOpen ? "sidebar open" : "sidebar"} aria-label="Main navigation">
         <div className="brand">
           <div className="brand-mark"><Zap size={21} /></div>
           <div><strong>CIRCUIT</strong><span>INTELLIGENCE</span></div>
+          <button className="icon-button drawer-close" aria-label="Close navigation menu" onClick={closeMenu}><X size={20}/></button>
         </div>
         <div className="workspace-label">WORKSPACE</div>
         <nav>
-          <button className={tab === "discover" ? "nav-item active" : "nav-item"} onClick={() => setTab("discover")}><Search size={17}/> Component discovery</button>
-          <button className={tab === "compare" ? "nav-item active" : "nav-item"} onClick={() => setTab("compare")}><ArrowDownUp size={17}/> Compare components <span className="nav-count">{selectedIds.length}</span></button>
-          <button className={tab === "library" ? "nav-item active" : "nav-item"} onClick={() => setTab("library")}><Database size={17}/> Component library</button>
-          <button className={tab === "roadmap" ? "nav-item active" : "nav-item"} onClick={() => setTab("roadmap")}><Activity size={17}/> Development roadmap</button>
+          {NAV_ITEMS.map(({ tab: t, label, icon: Icon }) => (
+            <button key={t} className={tab === t ? "nav-item active" : "nav-item"} aria-current={tab === t ? "page" : undefined} onClick={() => goTo(t)}>
+              <Icon size={17}/> {label}{t === "compare" && <span className="nav-count">{selectedIds.length}</span>}
+            </button>
+          ))}
         </nav>
         <div className="sidebar-bottom">
           <div className="data-status"><span className="pulse-dot"/> Local prototype</div>
@@ -70,7 +115,7 @@ export default function App() {
 
       <main className="main">
         <header className="topbar">
-          <div className="breadcrumb">Engineering workspace <ChevronRight size={14}/> <span>{tab === "discover" ? "Component discovery" : tab === "compare" ? "Comparison" : tab === "library" ? "Library" : "Roadmap"}</span></div>
+          <div className="breadcrumb">Engineering workspace <ChevronRight size={14}/> <span>{pageTitle}</span></div>
           <div className="top-actions"><span className="local-badge"><span/> Personal workspace</span><div className="avatar">EL</div></div>
         </header>
 
@@ -86,8 +131,8 @@ export default function App() {
               <div><div className="eyebrow">01 / DEFINE THE DESIGN</div><h2>What are you building?</h2></div>
               <button className="text-button" onClick={() => setShowRequirements(!showRequirements)}><SlidersHorizontal size={15}/>{showRequirements ? "Hide requirements" : "Edit requirements"}</button>
             </div>
-            <label className="field-label">USE CASE / DESIGN CONTEXT</label>
-            <input className="usecase-input" value={useCase} onChange={e => setUseCase(e.target.value)} />
+            <label className="field-label" htmlFor="use-case">USE CASE / DESIGN CONTEXT</label>
+            <textarea id="use-case" className="usecase-input" rows={2} value={useCase} onChange={e => setUseCase(e.target.value)} />
             <div className="requirement-chips">
               <span><Zap size={13}/> Power electronics</span><span><ShieldCheck size={13}/> Compatibility screening</span><span><Gauge size={13}/> Parameter matching</span>
             </div>
@@ -95,7 +140,7 @@ export default function App() {
               <div className="editor-title">Starter constraints <small>Illustrative schema; add category-specific templates as the catalog grows.</small></div>
               {requirements.map((r, i) => <div className="requirement-row" key={r.key}>
                 <div><strong>{r.label}</strong><small>{r.key} · {r.operator} {r.unit}</small></div>
-                <input type="number" value={Number(r.value ?? 0)} onChange={e => updateRequirement(i, "value", e.target.value)} />
+                <input type="number" inputMode="decimal" aria-label={`${r.label} (${r.unit})`} value={Number(r.value ?? 0)} onChange={e => updateRequirement(i, "value", e.target.value)} />
                 <label className="check-label"><input type="checkbox" checked={r.required} onChange={e => updateRequirement(i, "required", e.target.checked)}/> Required</label>
               </div>)}
               <p className="micro-note">Important: the starter evaluator is a demonstration of requirements matching, not a validated circuit design checker. Missing data is treated as unknown, never as a pass.</p>
@@ -108,19 +153,19 @@ export default function App() {
               <button className="filter-button" onClick={() => {setQuery("");setCategory("All categories");}}><Filter size={15}/> Clear filters</button>
             </div>
             <div className="search-controls">
-              <div className="searchbox"><Search size={18}/><input placeholder="Search MPN, manufacturer, category, capability..." value={query} onChange={e => setQuery(e.target.value)}/><kbd>⌘ K</kbd></div>
-              <select value={category} onChange={e => setCategory(e.target.value)}>{categories.map(c => <option key={c}>{c}</option>)}</select>
+              <div className="searchbox"><Search size={18}/><input aria-label="Search components" type="search" enterKeyHint="search" placeholder="Search MPN, manufacturer, category, capability..." value={query} onChange={e => setQuery(e.target.value)}/><kbd aria-hidden="true">⌘ K</kbd></div>
+              <select aria-label="Filter by category" value={category} onChange={e => setCategory(e.target.value)}>{categories.map(c => <option key={c}>{c}</option>)}</select>
             </div>
             <div className="table-wrap">
               <table>
                 <thead><tr><th>COMPONENT / MANUFACTURER</th><th>KEY PARAMETERS</th><th>DATA QUALITY</th><th>FIT STATUS</th><th></th></tr></thead>
                 <tbody>
                   {ranked.map(item => <tr key={item.component.id}>
-                    <td><div className="part-name">{item.component.name}</div><div className="part-meta">{item.component.manufacturer} · {item.component.manufacturerPartNumber}</div><div className="part-tags">{item.component.tags.slice(0,3).map(t => <span key={t}>{t}</span>)}</div></td>
-                    <td><div className="parameter-list">{Object.entries(item.component.specifications).slice(0,3).map(([k,v]) => <span key={k}>{k}: <b>{String(v.value)} {v.unit ?? ""}</b></span>)}</div></td>
-                    <td><div className="quality"><div className="quality-track"><span style={{width: `${item.component.dataCompleteness}%`}}/></div><small>{item.component.dataCompleteness}% complete</small></div></td>
-                    <td><StatusPill status={item.status}/><div className="score">{item.score}/100 match score*</div></td>
-                    <td><button className={selectedIds.includes(item.component.id) ? "select-button selected" : "select-button"} onClick={() => toggleSelected(item.component.id)}>{selectedIds.includes(item.component.id) ? "Added" : "Compare"}</button></td>
+                    <td className="cell-part"><div className="part-name">{item.component.name}</div><div className="part-meta">{item.component.manufacturer} · {item.component.manufacturerPartNumber}</div><div className="part-tags">{item.component.tags.slice(0,3).map(t => <span key={t}>{t}</span>)}</div></td>
+                    <td data-label="Key parameters"><div className="parameter-list">{Object.entries(item.component.specifications).slice(0,3).map(([k,v]) => <span key={k}>{k}: <b>{String(v.value)} {v.unit ?? ""}</b></span>)}</div></td>
+                    <td data-label="Data quality"><div className="quality"><div className="quality-track"><span style={{width: `${item.component.dataCompleteness}%`}}/></div><small>{item.component.dataCompleteness}% complete</small></div></td>
+                    <td data-label="Fit status"><StatusPill status={item.status}/><div className="score">{item.score}/100 match score*</div></td>
+                    <td className="cell-action"><button aria-pressed={selectedIds.includes(item.component.id)} className={selectedIds.includes(item.component.id) ? "select-button selected" : "select-button"} onClick={() => toggleSelected(item.component.id)}>{selectedIds.includes(item.component.id) ? "Added" : "Compare"}</button></td>
                   </tr>)}
                 </tbody>
               </table>
@@ -134,8 +179,8 @@ export default function App() {
           <div className="eyebrow">ENGINEERING WORKSPACE / COMPARISON</div><h1>Compare <em>specifications.</em></h1>
           <p className="page-intro">A normalized side-by-side view. Missing values remain visible instead of being silently omitted.</p>
           <div className="compare-header"><strong>{selected.length} components selected</strong><button className="text-button" onClick={() => setSelectedIds([])}>Clear selection</button></div>
-          {selected.length < 2 ? <div className="empty-card"><Boxes size={28}/><h3>Select at least two components</h3><p>Return to Component discovery and add candidates to the comparison set.</p><button className="primary-button" onClick={() => setTab("discover")}>Find components</button></div> :
-            <div className="comparison-table"><table><thead><tr><th>SPECIFICATION</th>{selected.map(c => <th key={c.id}>{c.manufacturerPartNumber}<small>{c.manufacturer}</small></th>)}</tr></thead><tbody>{comparison.map(row => <tr key={row.key}><td>{row.label}</td>{row.values.map(v => <td key={v.componentId}><strong>{v.value}</strong><small>{v.confidence}</small></td>)}</tr>)}</tbody></table></div>}
+          {selected.length < 2 ? <div className="empty-card"><Boxes size={28}/><h3>Select at least two components</h3><p>Return to Component discovery and add candidates to the comparison set.</p><button className="primary-button" onClick={() => goTo("discover")}>Find components</button></div> :
+            <div className="comparison-table"><table><thead><tr><th>SPECIFICATION</th>{selected.map(c => <th key={c.id}>{c.manufacturerPartNumber}<small>{c.manufacturer}</small></th>)}</tr></thead><tbody>{comparison.map(row => <tr key={row.key}><td>{row.label}</td>{row.values.map(v => <td key={v.componentId} data-label={selected.find(c => c.id === v.componentId)?.manufacturerPartNumber}><strong>{v.value}</strong><small>{v.confidence}</small></td>)}</tr>)}</tbody></table></div>}
           <div className="notice"><CircleHelp size={17}/><div><strong>Comparison is not compatibility certification.</strong><p>Different components expose different specifications. A complete comparison requires category-specific schemas, operating-condition alignment, and rule-based checks.</p></div></div>
         </section>}
 

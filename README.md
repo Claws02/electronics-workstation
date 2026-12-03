@@ -49,6 +49,15 @@ Every push to `main` runs `.github/workflows/deploy-pages.yml`: type-check + tes
 https://claws02.github.io/electronics-workstation/. One-time setup: repo **Settings → Pages → Build and deployment →
 Source: GitHub Actions**. A failing check never replaces the live site.
 
+### On your phone
+
+The layout adapts below 760 px wide: a hamburger menu opens the navigation drawer, the compare count is always in
+the top bar, and component tables become cards. To install it like an app, open the site and choose **Share → Add to
+Home Screen** (iOS Safari) or **⋮ → Add to Home screen / Install app** (Android Chrome). It opens full-screen with its own
+icon. There is no offline mode, so it always loads the latest deploy (and needs a connection).
+
+Mobile regression check (needs Playwright + Chromium locally): `npm run build && npm run qa:mobile`.
+
 ## Project structure
 
 ```text
