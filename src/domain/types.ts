@@ -33,7 +33,7 @@ export type LifecycleStatus =
   | "obsolete"
   | "unknown";
 
-export type DataConfidence = "manufacturer-verified" | "distributor-listed" | "community" | "inferred" | "unverified";
+export type DataConfidence = "manufacturer-verified" | "distributor-listed" | "community" | "inferred" | "user-entered" | "unverified";
 
 export type SpecPrimitive = number | string | boolean | readonly string[];
 

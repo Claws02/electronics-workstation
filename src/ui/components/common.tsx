@@ -2,7 +2,18 @@ import type { ReactNode } from "react";
 import { CircleCheck, CircleDashed, CircleMinus, CircleX, ExternalLink, Info, TriangleAlert } from "lucide-react";
 import { schemaRegistry } from "../../domain/schema";
 import { completeness, summarizeSpec } from "../../domain/specs";
-import type { CandidateEvaluation, CheckStatus, ComponentRecord, RequirementEvaluation } from "../../domain/types";
+import type { CandidateEvaluation, CheckStatus, ComponentRecord, DataConfidence, RequirementEvaluation } from "../../domain/types";
+import { isUserPart } from "../../domain/userParts";
+
+/** Plain-language source confidence. */
+export const CONFIDENCE_LABEL: Record<DataConfidence, string> = {
+  "manufacturer-verified": "verified (manufacturer)",
+  "distributor-listed": "distributor listing",
+  community: "community",
+  inferred: "inferred",
+  "user-entered": "entered by you",
+  unverified: "sample, unverified"
+};
 
 const STATUS_TEXT: Record<CandidateEvaluation["status"], { label: string; help: string }> = {
   qualified: { label: "Meets requirements", help: "Every must-have check passed on guaranteed values. Still verify against the datasheet." },
@@ -60,7 +71,9 @@ export function PartCard({ component, evaluation, actions }: { component: Compon
           <h3>{component.name}</h3>
           <p>{component.manufacturer} · {component.manufacturerPartNumber}</p>
         </div>
-        <span className="unknown-pill" title="Illustrative sample record. Values are unverified.">Sample data</span>
+        {isUserPart(component)
+          ? <span className="unknown-pill user-pill" title="You entered these values from the datasheet.">Entered by you</span>
+          : <span className="unknown-pill" title="Illustrative sample record. Values are unverified.">Sample data</span>}
       </header>
       <dl className="spec-grid">
         {rows.map((p) => (

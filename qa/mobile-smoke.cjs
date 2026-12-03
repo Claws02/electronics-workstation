@@ -105,6 +105,10 @@ async function phoneRun(browser, origin, name, device) {
   await wizard.getByLabel("Continuous load (A)").fill("2");
   check(/18–25\.2 V/.test(await wizard.locator(".derived").innerText()), tag("6S input range should be 18–25.2 V"));
   check(/2\.5 A/.test(await wizard.locator(".derived").innerText()), tag("2 A + 25% should require 2.5 A"));
+  check(/still open/.test(await wizard.locator(".input-checklist summary").innerText()), tag("checklist should show open inputs"));
+  await wizard.getByLabel("Efficiency target (%, optional)").fill("88");
+  await wizard.getByLabel("Hottest ambient (°C, optional)").fill("60");
+  check(/Efficiency at least\s*88%/.test(await wizard.locator(".derived").innerText()), tag("efficiency target should become a requirement"));
   await page.screenshot({ path: path.join(SHOTS, `${name}-3-project.png`), fullPage: true });
   await wizard.getByRole("button", { name: /Use these requirements/ }).tap();
   check(await wizard.getByRole("button", { name: /Saved/ }).isVisible(), tag("wizard should confirm save"));
@@ -143,6 +147,59 @@ async function phoneRun(browser, origin, name, device) {
   // 4. Persistence: reload keeps the project and shortlist
   await page.reload({ waitUntil: "networkidle" });
   check((await page.locator(".block-card.done .shortlist li").count()) === 1, tag("shortlist lost after reload"));
+
+  // 4b. Regulator journey: add a part from its datasheet, see the thermal estimate, compare
+  await page.locator(".block-card", { hasText: "Electronics power rail" }).getByRole("button", { name: /Find parts/ }).tap();
+  await pause(page);
+  await page.getByRole("button", { name: /Add a part from its datasheet/ }).tap();
+  await pause(page);
+  check((await title()) === "Add a part", tag(`part form title, got '${await title()}'`));
+  await page.getByRole("button", { name: /Save part/ }).tap();
+  await pause(page);
+  check(/Datasheet link must be/.test(await page.locator(".form-errors").innerText()), tag("empty form should explain what's missing"));
+  await page.getByLabel("Manufacturer").fill("Acme");
+  check((await page.locator(".form-errors").count()) === 0, tag("errors should clear once the user edits the form"));
+  await page.getByLabel("Part number").fill("AC5V3");
+  await page.getByLabel("Datasheet link").fill("https://example.com/ac5v3.pdf");
+  await page.getByLabel("Input voltage range, lowest", { exact: true }).fill("4.5");
+  await page.getByLabel("Input voltage range, highest", { exact: true }).fill("60");
+  await page.getByLabel("Output voltage range, lowest", { exact: true }).fill("0.8");
+  await page.getByLabel("Output voltage range, highest", { exact: true }).fill("28");
+  await page.getByLabel("Output current rating", { exact: true }).fill("3");
+  await page.getByLabel("Efficiency", { exact: true }).fill("90");
+  await page.getByLabel("Thermal resistance, junction to ambient", { exact: true }).fill("40");
+  await page.getByLabel("Operating junction temperature, lowest", { exact: true }).fill("-40");
+  await page.getByLabel("Operating junction temperature, highest", { exact: true }).fill("125");
+  await layoutProblems(page, tag("part form"));
+  await page.screenshot({ path: path.join(SHOTS, `${name}-4b-partform.png`), fullPage: true });
+  await page.getByRole("button", { name: /Save part/ }).tap();
+  await pause(page);
+  check(/DC-DC converter/.test(await title()), tag("saving should return to the parts list"));
+  const mine = page.locator(".part-card", { hasText: "AC5V3" });
+  check(await mine.locator(".user-pill").isVisible(), tag("new part should be marked Entered by you"));
+  await mine.locator(".why summary").tap();
+  const why = await mine.locator(".why-list").innerText();
+  check(/Estimated junction temperature/.test(why) && /≈ 104/.test(why), tag(`thermal estimate missing or wrong: ${why.slice(0, 200)}`));
+  check(/Check conditions/i.test(await mine.locator(".status").first().innerText()), tag("typical efficiency should cap the verdict at Check conditions"));
+  await page.screenshot({ path: path.join(SHOTS, `${name}-4c-mypart.png`), fullPage: true });
+  await mine.getByRole("button", { name: /^Compare$/ }).tap();
+  await page.locator(".part-card", { hasText: "TPS54360" }).getByRole("button", { name: /^Compare$/ }).tap();
+  await page.locator(".mobile-compare").tap();
+  await pause(page);
+  check(/entered by you/.test(await page.locator(".comparison-table").innerText()) && /sample, unverified/.test(await page.locator(".comparison-table").innerText()), tag("compare should show source confidence"));
+  await layoutProblems(page, tag("compare (journey)"));
+  await page.getByRole("button", { name: "Clear all" }).tap();
+  await page.reload({ waitUntil: "networkidle" });
+  await openDrawerAndGo(page, "Find parts");
+  check((await page.locator(".part-card", { hasText: "AC5V3" }).count()) === 1, tag("entered part should persist after reload"));
+  // Edit it and delete it again so later steps see the original catalog.
+  await page.locator(".part-card", { hasText: "AC5V3" }).getByRole("button", { name: /Edit/ }).tap();
+  await pause(page);
+  check((await page.getByLabel("Input voltage range, highest", { exact: true }).inputValue()) === "60", tag("edit form should load saved values"));
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: /Delete/ }).tap();
+  await pause(page);
+  check((await page.locator(".part-card", { hasText: "AC5V3" }).count()) === 0, tag("delete should remove the part"));
 
   // 5. Drawer behaviour
   const menu = page.getByRole("button", { name: "Open navigation menu" });

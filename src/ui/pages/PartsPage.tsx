@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, Check, Plus, RotateCcw, Search } from "lucide-react";
-import { sampleComponents } from "../../data/sampleComponents";
+import { ArrowLeft, Check, FilePlus2, Pencil, Plus, RotateCcw, Search } from "lucide-react";
+import { buildCatalog } from "../../data/catalog";
+import { thermalChecks } from "../../domain/design/thermal";
+import { isUserPart } from "../../domain/userParts";
 import { getArchitecture } from "../../domain/design/architectures";
 import { sizePowerRail } from "../../domain/design/powerRail";
 import { isShortlisted, toggleShortlist, touch } from "../../domain/design/projects";
@@ -41,16 +43,18 @@ export default function PartsPage({ store, navigate, route }: { store: AppStore;
   const requirements: Requirement[] = derived ?? edited ?? template;
   const [editorVersion, setEditorVersion] = useState(0);
 
+  const catalog = buildCatalog(store.state.userParts).components;
   const counts = useMemo(() => {
     const m: Record<string, number> = {};
-    for (const c of sampleComponents) m[c.categoryId] = (m[c.categoryId] ?? 0) + 1;
+    for (const c of catalog) m[c.categoryId] = (m[c.categoryId] ?? 0) + 1;
     return m;
-  }, []);
+  }, [catalog]);
 
-  const inCategory = sampleComponents.filter((c) => !category || c.categoryId === category);
+  const inCategory = catalog.filter((c) => !category || c.categoryId === category);
   const q = query.trim().toLowerCase();
   const visible = inCategory.filter((c) => !q || [c.name, c.manufacturer, c.manufacturerPartNumber, schemaOf(c)?.label ?? "", ...c.tags].join(" ").toLowerCase().includes(q));
-  const ranked = schema ? rankCandidates(visible, requirements, schema, (c) => completeness(c, schema)) : undefined;
+  const ranked = schema ? rankCandidates(visible, requirements, schema, (c) => completeness(c, schema), rail && railResult?.ok ? (c) => thermalChecks(c, schema, rail) : undefined) : undefined;
+  const addPart = () => navigate({ page: "partForm", category: category ?? "dc-dc-converter", projectId: route.projectId, subsystemId: route.subsystemId });
 
   function setCategory(id: string | undefined) {
     navigate({ page: "parts", category: id, projectId: route.projectId, subsystemId: route.subsystemId });
@@ -95,7 +99,7 @@ export default function PartsPage({ store, navigate, route }: { store: AppStore;
         intro={schema ? schema.description : "Pick a category. Parts are only checked against requirements that apply to them."} />
 
       <div className="category-tiles" role="list">
-        <button role="listitem" className={!category ? "tile active" : "tile"} onClick={() => setCategory(undefined)}>All parts<small>{sampleComponents.length}</small></button>
+        <button role="listitem" className={!category ? "tile active" : "tile"} onClick={() => setCategory(undefined)}>All parts<small>{catalog.length}</small></button>
         {schemaRegistry.categories().map((s) => (
           <button role="listitem" key={s.id} className={category === s.id ? "tile active" : "tile"} aria-pressed={category === s.id} onClick={() => setCategory(s.id)}>
             {s.label.split(" / ")[0].replace(/ \(.*\)$/, "")}<small>{counts[s.id] ?? 0}</small>
@@ -155,6 +159,9 @@ export default function PartsPage({ store, navigate, route }: { store: AppStore;
               <button className={inCompare ? "select-button selected" : "select-button"} aria-pressed={inCompare} onClick={() => toggleCompare(component.id)}>
                 {inCompare ? <><Check size={14} /> In compare</> : "Compare"}
               </button>
+              {isUserPart(component) && (
+                <button className="text-button" onClick={() => navigate({ page: "partForm", id: component.id, category: component.categoryId, projectId: route.projectId, subsystemId: route.subsystemId })}><Pencil size={14} /> Edit</button>
+              )}
             </>} />
           );
         })}
@@ -163,12 +170,22 @@ export default function PartsPage({ store, navigate, route }: { store: AppStore;
       {cards.length === 0 && (
         <div className="empty-card">
           <h3>{inCategory.length === 0 ? "No catalog parts in this category yet" : "No parts match that search"}</h3>
-          <p>{inCategory.length === 0 ? "The verified catalog comes later. Use the distributor search below for now." : "Try a broader keyword."}</p>
+          <p>{inCategory.length === 0 ? "Found one on a distributor site? Add it from its datasheet and it gets checked like the rest." : "Try a broader keyword."}</p>
+        </div>
+      )}
+
+      {category && (
+        <div className="add-part-card">
+          <div>
+            <strong>Have a datasheet?</strong>
+            <span>Add a part with its key specs. It's checked against your requirements like the rest, and marked as entered by you.</span>
+          </div>
+          <button className="primary-button" onClick={addPart}><FilePlus2 size={15} /> Add a part from its datasheet</button>
         </div>
       )}
 
       {category && <SearchLinks query={subsystem?.searchTerm ?? CATEGORY_SEARCH[category] ?? schema!.label} title="Not finding it? Search distributors" />}
-      <Notice>The catalog is a small set of <b>unverified sample records</b> used to demonstrate the workflow. Verified catalog ingestion is planned for a later phase.</Notice>
+      <Notice>Parts marked <b>Sample data</b> are unverified demonstration records. Parts you add are marked <b>Entered by you</b> and link to their datasheet. Verified catalog ingestion is planned for a later phase.</Notice>
     </section>
   );
 }

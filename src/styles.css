@@ -144,6 +144,41 @@ table{border-collapse:collapse;width:100%;min-width:560px;text-align:left}
 .chip{border:1px solid #2c4651;background:#152733;color:#a9c6d0;border-radius:18px;padding:8px 12px;font-size:12px;text-align:left}
 .chip:hover{border-color:#58cbbb;color:#e6f6f4}
 
+/* ---------- Regulator journey + part entry (0.4.0) ---------- */
+.input-checklist{margin:16px 0;border:1px solid #243646;border-radius:10px;background:#0d1824;padding:10px 14px}
+.input-checklist summary{cursor:pointer;font-size:13px;color:#dbe6ee;min-height:28px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.input-checklist summary span{color:#e0c27e}
+.input-checklist ul{list-style:none;margin:10px 0 2px;padding:0;display:grid;gap:8px}
+.input-checklist li{display:flex;gap:10px;align-items:flex-start}
+.input-checklist strong{display:block;font-size:12px;color:#dbe6ee}
+.input-checklist small{display:block;font-size:11px;color:#8195a7;line-height:1.45}
+.input-mark{flex:0 0 18px;text-align:center;font-weight:700;color:#75dbb4}
+.input-assumed .input-mark{color:#e0c27e}.input-skipped .input-mark{color:#7f95a8}
+.add-part-card{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:20px 0;padding:14px 16px;border:1px dashed #36505e;border-radius:10px;background:#0f1d2a}
+.add-part-card strong{display:block;font-size:13px;color:#dbe6ee}
+.add-part-card span{display:block;font-size:12px;color:#8195a7;line-height:1.45;margin-top:2px;max-width:440px}
+.unknown-pill.user-pill{color:#8ddfd1;border-color:#2f5f5c;background:#123033}
+.th-source{display:block;font-size:10px;color:#8ddfd1;margin-top:3px}
+.part-form .back-link{margin-bottom:10px}
+.form-card{border:1px solid #293a4a;background:#101e2b;border-radius:12px;padding:18px 20px;margin-bottom:18px;display:grid;gap:14px}
+.form-card h2{margin:0;font-size:15px;color:#dbe6ee}
+.form-field{display:grid;gap:6px;min-width:0}
+.field-label{font:600 13px 'DM Sans',sans-serif;color:#dbe6ee;letter-spacing:0;text-transform:none}
+.field-label small{font:11px 'DM Mono',monospace;color:#7f95a8;font-weight:400}
+.field-label em{font-style:normal;font-size:10px;color:#8ddfd1;border:1px solid #2f5f5c;border-radius:9px;padding:1px 6px;margin-left:6px;font-weight:500}
+.field-hint{font-size:11px;color:#8195a7;line-height:1.4}
+.form-field>input,.form-field>select,.qual-select{width:100%;min-width:0;max-width:420px;background:#0c1825;border:1px solid #344758;border-radius:6px;color:#e8f0f6;padding:8px 10px}
+.form-field>input:focus,.form-field>select:focus,.qual-select:focus{outline:none;border-color:#58cbbb}
+.single-field{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.single-field .unit-field{flex:1 1 160px}
+.qual-select{flex:0 1 190px;width:auto}
+.qual-fixed{padding-top:10px}
+.form-card .block-details{margin-top:4px}
+.form-card .block-details .form-field{margin-top:14px}
+.form-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0 20px}
+.form-actions .danger-button{margin-top:0}
+.form-errors{margin-bottom:12px}
+
 /* ---------- Requirement editor (0.3.0) ---------- */
 .req-editor{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-top:6px}
 .req-row{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:8px;padding:12px 0;border-bottom:1px solid #253745}
@@ -329,6 +364,11 @@ table{border-collapse:collapse;width:100%;min-width:560px;text-align:left}
   .unit-box input,.unit-select,.tolerance input,.add-check select{font-size:16px;min-height:44px}
   .range-fields .unit-field{flex:1 1 110px}
   .add-check select{max-width:none}
+  .form-card{padding:14px}
+  .form-field>input,.form-field>select,.qual-select{font-size:16px;min-height:44px;max-width:none}
+  .qual-select{flex:1 1 100%}
+  .add-part-card .primary-button{width:100%;min-height:44px}
+  .input-checklist summary{min-height:40px}
   .match{flex-direction:column;align-items:stretch}
   .match .primary-button,.match .text-button{width:100%}
   .arch-summary{flex-direction:column}

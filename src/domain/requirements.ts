@@ -128,11 +128,13 @@ export function describeRequirement(param: ParameterDefinition, req: Requirement
 /** Design-side requirement in schema terms, as produced by the design helpers (e.g. power-rail sizing). */
 export interface DesignRequirementLike {
   paramKey: string;
-  comparison: "window_covers" | "at_least" | "at_most";
+  comparison: "window_covers" | "at_least" | "at_most" | "match";
   min?: number;
   max?: number;
   value?: number;
+  options?: readonly string[];
   unit: string;
+  conditions?: Record<string, number>;
   rationale: string;
 }
 
@@ -146,7 +148,9 @@ export function requirementsFromDesign(schema: CategorySchema, design: readonly 
       min: d.min,
       max: d.max,
       value: d.value,
-      unit: d.unit,
+      options: d.options,
+      unit: d.unit || undefined,
+      conditions: d.conditions,
       required: param.requiredness === "required",
       weight: param.requiredness === "required" ? 4 : 2,
       rationale: d.rationale,

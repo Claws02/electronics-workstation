@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, Calculator, Search, Trash2, X } from "lucide-react";
-import { sampleComponents } from "../../data/sampleComponents";
+import { buildCatalog } from "../../data/catalog";
 import { getArchitecture, REFERENCE_ARCHITECTURES, type Subsystem } from "../../domain/design/architectures";
 import { matchIdea } from "../../domain/design/matchIdea";
-import { CHEMISTRIES, sizePowerRail, type BatteryChemistry, type PowerRailInputs, type PowerSource } from "../../domain/design/powerRail";
+import { CHEMISTRIES, inputChecklist, sizePowerRail, type BatteryChemistry, type PowerRailInputs, type PowerSource } from "../../domain/design/powerRail";
 import { shortlistFor, toggleShortlist, touch, type Project } from "../../domain/design/projects";
 import { schemaRegistry } from "../../domain/schema";
+import type { ComponentRecord } from "../../domain/types";
 import { Notice, SearchLinks } from "../components/common";
 import type { Route } from "../route";
 import type { AppStore } from "../state/useAppState";
@@ -27,6 +28,7 @@ export default function ProjectPage({ store, navigate, id }: { store: AppStore; 
   const save = (fn: (p: Project) => Project) =>
     store.update((s) => ({ ...s, projects: s.projects.map((p) => (p.id === id ? touch(fn(p)) : p)) }));
   const arch = getArchitecture(project.architectureId);
+  const catalog = buildCatalog(store.state.userParts).components;
   const covered = arch ? arch.subsystems.filter((s) => shortlistFor(project, s.id).length > 0).length : 0;
 
   function remove() {
@@ -68,7 +70,7 @@ export default function ProjectPage({ store, navigate, id }: { store: AppStore; 
           </div>
           <div className="block-list">
             {arch.subsystems.map((sub) => (
-              <SubsystemCard key={sub.id} project={project} subsystem={sub} save={save} navigate={navigate} />
+              <SubsystemCard key={sub.id} project={project} subsystem={sub} save={save} navigate={navigate} catalog={catalog} />
             ))}
           </div>
         </>
@@ -108,13 +110,14 @@ function ArchitecturePicker({ project, onPick }: { project: Project; onPick: (id
   );
 }
 
-function SubsystemCard({ project, subsystem: sub, save, navigate }: {
+function SubsystemCard({ project, subsystem: sub, save, navigate, catalog }: {
+  catalog: ComponentRecord[];
   project: Project;
   subsystem: Subsystem;
   save: (fn: (p: Project) => Project) => void;
   navigate: (r: Route) => void;
 }) {
-  const shortlisted = shortlistFor(project, sub.id).map((cid) => sampleComponents.find((c) => c.id === cid)).filter((c) => c !== undefined);
+  const shortlisted = shortlistFor(project, sub.id).map((cid) => catalog.find((c) => c.id === cid)).filter((c) => c !== undefined);
   const categoryLabel = sub.categoryId ? schemaRegistry.latest(sub.categoryId)?.label.split(" / ")[0] : undefined;
   const rail = project.powerRails[sub.id];
   // Open the sizing panel only if nothing was saved when the page loaded; never snap it shut after saving.
@@ -183,6 +186,8 @@ function num(v: string): number {
   return v.trim() === "" ? Number.NaN : Number(v);
 }
 
+const MOUNTING_LABEL: Record<string, string> = { smd: "Surface mount", through_hole: "Through-hole", module: "Module" };
+
 export function PowerRailWizard({ initial, onSave }: { initial?: PowerRailInputs; onSave: (i: PowerRailInputs) => void }) {
   const start = initial ?? DEFAULT_INPUTS;
   const [kind, setKind] = useState<SourceKind>(start.source.kind);
@@ -195,6 +200,10 @@ export function PowerRailWizard({ initial, onSave }: { initial?: PowerRailInputs
   const [load, setLoad] = useState(String(start.loadAmps));
   const [peak, setPeak] = useState(start.peakAmps !== undefined ? String(start.peakAmps) : "");
   const [margin, setMargin] = useState(String(start.marginPct ?? 25));
+  const [eff, setEff] = useState(start.efficiencyTargetPct !== undefined ? String(start.efficiencyTargetPct) : "");
+  const [ambient, setAmbient] = useState(start.ambientC !== undefined ? String(start.ambientC) : "");
+  const [heat, setHeat] = useState(start.maxHeatWatts !== undefined ? String(start.maxHeatWatts) : "");
+  const [mounting, setMounting] = useState<PowerRailInputs["mounting"] | "">(start.mounting ?? "");
   const [saved, setSaved] = useState(false);
 
   const source: PowerSource =
@@ -202,7 +211,12 @@ export function PowerRailWizard({ initial, onSave }: { initial?: PowerRailInputs
       : kind === "usb" ? { kind }
         : kind === "usb_pd" ? { kind, volts: pdVolts }
           : { kind, volts: num(dcVolts), tolerancePct: num(dcTol) };
-  const inputs: PowerRailInputs = { source, railVolts: num(rail), loadAmps: num(load), peakAmps: peak.trim() ? num(peak) : undefined, marginPct: num(margin) };
+  const opt = (t: string) => (t.trim() ? num(t) : undefined);
+  const inputs: PowerRailInputs = {
+    source, railVolts: num(rail), loadAmps: num(load), peakAmps: opt(peak), marginPct: num(margin),
+    efficiencyTargetPct: opt(eff), ambientC: opt(ambient), maxHeatWatts: opt(heat), mounting: mounting || undefined
+  };
+  const checklist = inputChecklist(inputs);
   const result = sizePowerRail(inputs);
   const change = <T,>(setter: (v: T) => void) => (v: T) => { setter(v); setSaved(false); };
 
@@ -242,7 +256,33 @@ export function PowerRailWizard({ initial, onSave }: { initial?: PowerRailInputs
         <label>Continuous load (A)<input type="number" inputMode="decimal" value={load} onChange={(e) => change(setLoad)(e.target.value)} /></label>
         <label>Peak load (A, optional)<input type="number" inputMode="decimal" value={peak} placeholder="—" onChange={(e) => change(setPeak)(e.target.value)} /></label>
         <label>Safety margin (%)<input type="number" inputMode="decimal" value={margin} onChange={(e) => change(setMargin)(e.target.value)} /></label>
+        <label>Efficiency target (%, optional)<input type="number" inputMode="decimal" value={eff} placeholder="—" onChange={(e) => change(setEff)(e.target.value)} /></label>
+        <label>Hottest ambient (°C, optional)<input type="text" inputMode="text" value={ambient} placeholder="—" onChange={(e) => change(setAmbient)(e.target.value)} /></label>
+        <label>Heat budget (W, optional)<input type="number" inputMode="decimal" value={heat} placeholder="—" onChange={(e) => change(setHeat)(e.target.value)} /></label>
+        <label>Mounting
+          <select value={mounting} onChange={(e) => change(setMounting)(e.target.value as PowerRailInputs["mounting"] | "")}>
+            <option value="">Any</option>
+            <option value="smd">Surface mount (SMD)</option>
+            <option value="through_hole">Through-hole</option>
+            <option value="module">Module</option>
+          </select>
+        </label>
       </div>
+
+      <details className="input-checklist" open={checklist.some((i) => i.status !== "done")}>
+        <summary>
+          Inputs: {checklist.filter((i) => i.status === "done").length} of {checklist.length} given
+          {checklist.some((i) => i.status !== "done") && <span> · {checklist.filter((i) => i.status !== "done").length} still open</span>}
+        </summary>
+        <ul>
+          {checklist.map((i) => (
+            <li key={i.key} className={`input-${i.status}`}>
+              <span className="input-mark" aria-hidden="true">{i.status === "done" ? "✓" : i.status === "assumed" ? "≈" : "○"}</span>
+              <div><strong>{i.label}</strong><small>{i.detail}</small></div>
+            </li>
+          ))}
+        </ul>
+      </details>
 
       {!result.ok ? (
         <Notice tone="warn"><ul className="plain-list">{result.errors.map((e) => <li key={e}>{e}</li>)}</ul></Notice>
@@ -254,7 +294,9 @@ export function PowerRailWizard({ initial, onSave }: { initial?: PowerRailInputs
               <li key={r.paramKey}>
                 <div className="derived-head">
                   <span>{r.label}</span>
-                  <b>{r.min !== undefined && r.max !== undefined && r.min !== r.max ? `${r.min}–${r.max} ${r.unit}` : `${r.value ?? r.min} ${r.unit}`}</b>
+                  <b>{r.comparison === "match"
+                    ? (r.options ?? []).map((o) => MOUNTING_LABEL[o] ?? o).join(" or ")
+                    : r.min !== undefined && r.max !== undefined && r.min !== r.max ? `${r.min}–${r.max} ${r.unit}` : `${r.value ?? r.min}${r.unit === "%" ? "%" : ` ${r.unit}`}`}</b>
                 </div>
                 <small>{r.rationale}</small>
               </li>

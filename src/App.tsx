@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Activity, ArrowDownUp, ChevronRight, Library, Lightbulb, Menu, Search, X, Zap } from "lucide-react";
-import { sampleComponents } from "./data/sampleComponents";
+import { buildCatalog } from "./data/catalog";
 import { getArchitecture } from "./domain/design/architectures";
 import { schemaRegistry } from "./domain/schema";
 import ComparePage from "./ui/pages/ComparePage";
+import PartFormPage from "./ui/pages/PartFormPage";
 import PartsPage from "./ui/pages/PartsPage";
 import ProjectPage from "./ui/pages/ProjectPage";
 import ProjectsPage from "./ui/pages/ProjectsPage";
@@ -82,8 +83,8 @@ export default function App() {
         </nav>
         <div className="sidebar-bottom">
           <div className="data-status"><span className="pulse-dot" /> Saved on this device</div>
-          <p>{store.state.projects.length} project(s) · {sampleComponents.length} sample parts</p>
-          <div className="version">FOUNDATION BUILD 0.3.0</div>
+          <p>{store.state.projects.length} project(s) · {buildCatalog(store.state.userParts).components.length} parts</p>
+          <div className="version">FOUNDATION BUILD 0.4.0</div>
         </div>
       </aside>
 
@@ -108,6 +109,7 @@ export default function App() {
         {route.page === "projects" && <ProjectsPage store={store} navigate={navigate} />}
         {route.page === "project" && <ProjectPage key={route.id} store={store} navigate={navigate} id={route.id} />}
         {route.page === "parts" && <PartsPage store={store} navigate={navigate} route={route} />}
+        {route.page === "partForm" && <PartFormPage key={route.id ?? "new"} store={store} navigate={navigate} route={route} />}
         {route.page === "compare" && <ComparePage store={store} navigate={navigate} />}
         {route.page === "references" && <ReferencesPage navigate={navigate} />}
         {route.page === "reference" && <ReferencePage id={route.id} store={store} navigate={navigate} />}
@@ -124,6 +126,7 @@ function pageTitle(route: Route, projects: { id: string; name: string }[]): stri
     case "projects": return "Projects";
     case "project": return projects.find((p) => p.id === route.id)?.name || "Project";
     case "parts": return route.category ? schemaRegistry.latest(route.category)?.label.split(" / ")[0] ?? "Find parts" : "Find parts";
+    case "partForm": return route.id ? "Edit part" : "Add a part";
     case "compare": return "Compare";
     case "references": return "Reference designs";
     case "reference": return getArchitecture(route.id)?.name ?? "Reference design";
