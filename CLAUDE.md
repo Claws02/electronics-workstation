@@ -10,10 +10,10 @@ Requirements-first electronics component selection workstation. React + TS + Vit
 
 ## Map
 - `src/domain/schema/`: category schema registry (types, validate, registry, lock, dictionary, categories/).
-- `src/domain/units/dimensions.ts`: dimension → canonical unit contract.
-- `src/domain/{types,evaluate,compare}.ts`: starter record model and evaluator (to be migrated onto schemas in Task C).
+- `src/domain/units/`: dimension → canonical unit contract, unit table, `parseQuantity`/`parseRange`, `formatQuantity`.
+- `src/domain/types.ts` (ComponentRecord, SpecValue, Requirement), `specs.ts` (build/validate records from source text), `evaluate.ts` (schema-driven checks), `requirements.ts` (templates, design → requirements), `compare.ts`.
 - `src/domain/design/`: reference architectures, idea matching, power-rail sizing, project model (pure, tested).
-- `src/data/legacyAdapter.ts`: TEMPORARY bridge from new requirements to the starter seed keys; delete in Task C.
+- `src/data/sampleComponents.ts`: unverified seed records authored as source text (`q("4.5 V", "rec_min")`), resolved at load.
 - `src/App.tsx` (shell, drawer, routing) + `src/ui/` (hash routes, persisted state, pages, components). UI only: no engineering logic in React components.
 
 ## Rules

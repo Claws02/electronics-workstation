@@ -143,6 +143,29 @@ table{border-collapse:collapse;width:100%;min-width:560px;text-align:left}
 .banner-error{border-color:#6a3138;background:#2f191d;color:#f3c4c4}
 .chip{border:1px solid #2c4651;background:#152733;color:#a9c6d0;border-radius:18px;padding:8px 12px;font-size:12px;text-align:left}
 .chip:hover{border-color:#58cbbb;color:#e6f6f4}
+
+/* ---------- Requirement editor (0.3.0) ---------- */
+.req-editor{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-top:6px}
+.req-row{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:8px;padding:12px 0;border-bottom:1px solid #253745}
+.req-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.req-head strong{font-size:13px;color:#dbe6ee}
+.req-why{font-size:11px;color:#8296a9;line-height:1.45}
+.req-controls{min-width:0}
+.range-fields{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.range-fields .unit-field{flex:1 1 120px}
+.range-dash{font-size:11px;color:#7f95a8;padding-top:10px}
+.unit-field{display:grid;gap:4px;min-width:0;max-width:260px}
+.unit-field input{width:100%;min-width:0;background:#0c1825;border:1px solid #344758;border-radius:6px;color:#e8f0f6;padding:8px 10px;font-family:'DM Mono',monospace}
+.unit-field input:focus{outline:none;border-color:#58cbbb}
+.unit-field input[aria-invalid=true]{border-color:#c86b6b}
+.unit-field small{font-size:11px;line-height:1.4;min-height:15px}
+.field-echo{color:#8ddfd1}.field-note{color:#e0c27e}.field-error{color:#f08d8d}
+.tolerance{display:flex;align-items:center;gap:4px;font-size:12px;color:#9eb0be;padding-top:6px}
+.tolerance input{width:64px;background:#0c1825;border:1px solid #344758;border-radius:6px;color:#e8f0f6;padding:7px}
+.choice-chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip.on{border-color:#58cbbb;background:#163a3c;color:#e6f6f4}
+.add-check{display:flex;align-items:center;gap:8px;margin-top:12px;color:#8ddfd1}
+.add-check select{flex:1;min-width:0;width:100%;max-width:320px;background:#0c1825;border:1px solid #344758;border-radius:6px;color:#dbe6ee;padding:8px}
 .category-chip{font:10px 'DM Mono',monospace;color:#8ddfd1;background:#14302e;border:1px solid #29514c;border-radius:4px;padding:3px 7px;max-width:55%;text-align:right;overflow-wrap:anywhere}
 .category-chip.none{color:#9aa9b6;background:#1a2430;border-color:#2c3a48}
 .sub-head{font:700 18px Manrope,sans-serif;color:#eaf0f7;margin:30px 0 12px}
@@ -255,7 +278,8 @@ table{border-collapse:collapse;width:100%;min-width:560px;text-align:left}
 .why-list li>svg{flex-shrink:0;margin-top:1px}
 .why-list strong{display:block;font-size:12px;color:#dbe6ee}
 .why-list span{display:block;font-size:11px;color:#8ea2b4;line-height:1.45;margin-top:2px}
-.check-pass{color:#75dbb4}.check-fail{color:#f08d8d}.check-unknown{color:#9ab3d4}
+.check-pass{color:#75dbb4}.check-fail{color:#f08d8d}.check-unknown{color:#9ab3d4}.check-warn{color:#f0c674}
+.why-list small.why-note{display:block;font-size:11px;color:#c9b27a;line-height:1.45;margin-top:3px}
 .card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
 .search-links{display:grid;gap:8px;padding:14px;border:1px solid #273747;border-radius:10px;background:#0f1925;margin:12px 0 0}
 .search-links strong{font-size:13px;color:#dbe6ee}
@@ -297,6 +321,10 @@ table{border-collapse:collapse;width:100%;min-width:560px;text-align:left}
   .idea-card{padding:18px;margin-bottom:26px}
   .idea-input{font-size:16px}
   .chip{font-size:13px;min-height:40px}
+  .unit-field{max-width:none}
+  .unit-field input,.tolerance input,.add-check select{font-size:16px;min-height:42px}
+  .range-fields .unit-field{flex:1 1 110px}
+  .add-check select{max-width:none}
   .match{flex-direction:column;align-items:stretch}
   .match .primary-button,.match .text-button{width:100%}
   .arch-summary{flex-direction:column}

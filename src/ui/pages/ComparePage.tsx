@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Boxes, X } from "lucide-react";
-import { categoryIdOf, specLabel } from "../../data/legacyAdapter";
 import { sampleComponents } from "../../data/sampleComponents";
 import { buildComparison } from "../../domain/compare";
+import { schemaRegistry } from "../../domain/schema";
 import { Notice, PageHeader } from "../components/common";
 import type { Route } from "../route";
 import type { AppStore } from "../state/useAppState";
@@ -11,10 +11,10 @@ export default function ComparePage({ store, navigate }: { store: AppStore; navi
   // Default: shared specs only for same-category parts; everything for mixed categories (they share little).
   const [sharedChoice, setSharedOnly] = useState<boolean | undefined>(undefined);
   const selected = sampleComponents.filter((c) => store.state.compareIds.includes(c.id));
-  const allRows = buildComparison(selected);
-  const mixed = new Set(selected.map(categoryIdOf)).size > 1;
+  const allRows = buildComparison(selected, schemaRegistry);
+  const mixed = new Set(selected.map((c) => c.categoryId)).size > 1;
   const sharedOnly = sharedChoice ?? !mixed;
-  const rows = sharedOnly ? allRows.filter((r) => r.values.every((v) => v.confidence !== "missing")) : allRows;
+  const rows = sharedOnly ? allRows.filter((r) => r.values.every((v) => v.text !== undefined)) : allRows;
   const remove = (id: string) => store.update((s) => ({ ...s, compareIds: s.compareIds.filter((x) => x !== id) }));
 
   return (
@@ -55,11 +55,11 @@ export default function ComparePage({ store, navigate }: { store: AppStore; navi
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.key}>
-                      <td>{specLabel(row.key)}</td>
+                      <td>{row.label}</td>
                       {row.values.map((v) => (
                         <td key={v.componentId} data-label={selected.find((c) => c.id === v.componentId)?.manufacturerPartNumber}>
-                          <strong>{v.value === "Not specified" ? "—" : v.value}</strong>
-                          <small>{v.confidence === "missing" ? "not on file" : v.confidence}</small>
+                          <strong>{v.text ?? "—"}</strong>
+                          <small>{v.text === undefined ? "not on file" : v.confidence}</small>
                         </td>
                       ))}
                     </tr>

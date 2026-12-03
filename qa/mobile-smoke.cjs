@@ -180,6 +180,31 @@ async function phoneRun(browser, origin, name, device) {
   await pause(page);
   check((await title()) === "Find parts", tag("phone back button should return to Find parts"));
 
+  // 6b. Unit-aware requirements: typed units, bare numbers, live verdict change
+  await page.locator(".tile", { hasText: "MOSFET" }).tap();
+  await pause(page);
+  const vds = page.getByLabel("Drain-source voltage rating", { exact: true });
+  await vds.fill("60V");
+  await pause(page);
+  const pill = () => page.locator(".part-card .status").first().innerText();
+  check(/fails/i.test(await pill()), tag(`60 V should fail a 55 V abs-max part, got '${await pill()}'`));
+  await vds.fill("40");
+  await pause(page);
+  check(/assumed V/.test(await vds.locator("xpath=..").innerText()), tag("bare number should say which unit was assumed"));
+  check(!/fails/i.test(await pill()), tag("40 V should no longer fail"));
+  const rds = page.getByLabel("On-resistance", { exact: true });
+  await rds.fill("0.5 ma");
+  await pause(page);
+  check(/mA|current/.test(await rds.locator("xpath=..").innerText()), tag("wrong-dimension unit should explain itself"));
+  await rds.fill("50m");
+  await pause(page);
+  check(/50 mΩ/.test(await rds.locator("xpath=..").innerText()), tag("bare prefix should read as 50 mΩ"));
+  await layoutProblems(page, tag("requirement editor"));
+  await page.screenshot({ path: path.join(SHOTS, `${name}-6b-requirements.png`), fullPage: true });
+  await page.getByRole("button", { name: /Reset/ }).tap();
+  await pause(page);
+  check((await vds.inputValue()) === "30 V", tag(`reset should restore the 30 V template, got '${await vds.inputValue()}'`));
+
   // 7. Reference designs
   await openDrawerAndGo(page, "Reference designs");
   check((await page.locator(".reference-card").count()) >= 6, tag("reference designs list"));

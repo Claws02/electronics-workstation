@@ -83,7 +83,7 @@ export default function App() {
         <div className="sidebar-bottom">
           <div className="data-status"><span className="pulse-dot" /> Saved on this device</div>
           <p>{store.state.projects.length} project(s) · {sampleComponents.length} sample parts</p>
-          <div className="version">FOUNDATION BUILD 0.2.0</div>
+          <div className="version">FOUNDATION BUILD 0.3.0</div>
         </div>
       </aside>
 

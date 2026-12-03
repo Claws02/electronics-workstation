@@ -45,12 +45,16 @@ describe("built-in category schemas", () => {
     }
   });
 
-  it("maps every legacy category used by the seed data to a schema", () => {
-    const unmapped = sampleComponents
-      .map((c) => c.category)
-      .filter((cat) => !schemaRegistry.resolveLegacyCategory(cat));
-    expect(unmapped).toEqual([]);
-    expect(schemaRegistry.resolveLegacyCategory("Buck regulator")?.id).toBe("dc-dc-converter");
+  it("maps the starter seed's legacy category names to the schemas the migrated records use", () => {
+    const legacyNames: Record<string, string> = {
+      "sample-ti-tps54360": "Buck regulator",
+      "sample-stm32g431": "Microcontroller",
+      "sample-bmi270": "IMU",
+      "sample-irf-mosfet": "MOSFET"
+    };
+    for (const c of sampleComponents) {
+      expect(schemaRegistry.resolveLegacyCategory(legacyNames[c.id])?.id, c.id).toBe(c.categoryId);
+    }
   });
 
   it("has an up-to-date schema lock", () => {

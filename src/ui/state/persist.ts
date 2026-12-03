@@ -1,19 +1,19 @@
 import type { Project } from "../../domain/design/projects";
-import type { ComponentRequirement } from "../../domain/types";
+import type { Requirement } from "../../domain/types";
 
 /**
  * On-device persistence (localStorage). Versioned so a future format change can
  * migrate instead of silently discarding the user's projects.
  */
 export const STORAGE_KEY = "ciw:state";
-export const STATE_VERSION = 1;
+export const STATE_VERSION = 2;
 
 export interface PersistedState {
   version: typeof STATE_VERSION;
   projects: Project[];
   compareIds: string[];
-  /** User edits to per-category starter requirements. */
-  categoryRequirements: Record<string, ComponentRequirement[]>;
+  /** User edits to per-category requirements (schema keys, canonical values). */
+  categoryRequirements: Record<string, Requirement[]>;
 }
 
 export const emptyState = (): PersistedState => ({ version: STATE_VERSION, projects: [], compareIds: [], categoryRequirements: {} });
@@ -32,6 +32,18 @@ function isProject(v: unknown): v is Project {
   return isRecord(v) && typeof v.id === "string" && typeof v.name === "string" && typeof v.idea === "string" && Array.isArray(v.shortlist);
 }
 
+function isRequirement(v: unknown): v is Requirement {
+  const num = (x: unknown) => x === undefined || (typeof x === "number" && Number.isFinite(x));
+  return isRecord(v) && typeof v.paramKey === "string" && typeof v.required === "boolean" && typeof v.weight === "number" &&
+    num(v.value) && num(v.min) && num(v.max) && (v.options === undefined || Array.isArray(v.options));
+}
+
+function cleanRequirements(raw: Record<string, unknown>): Record<string, Requirement[]> {
+  const out: Record<string, Requirement[]> = {};
+  for (const [k, list] of Object.entries(raw)) if (Array.isArray(list)) out[k] = list.filter(isRequirement);
+  return out;
+}
+
 export function parsePersisted(raw: string | null): LoadResult {
   if (raw === null) return { state: emptyState() };
   let data: unknown;
@@ -39,6 +51,14 @@ export function parsePersisted(raw: string | null): LoadResult {
     data = JSON.parse(raw);
   } catch {
     return { state: emptyState(), notice: "Saved data was unreadable, so the app started fresh. A backup copy was kept on this device.", corruptRaw: raw };
+  }
+  // v1 → v2: requirements moved to schema keys and canonical units. Projects carry over;
+  // old per-category requirement edits cannot be mapped reliably, so they reset.
+  let migratedNotice: string | undefined;
+  if (isRecord(data) && data.version === 1) {
+    const hadEdits = isRecord(data.categoryRequirements) && Object.keys(data.categoryRequirements).length > 0;
+    data = { ...data, version: STATE_VERSION, categoryRequirements: {} };
+    if (hadEdits) migratedNotice = "Part requirements now understand units, so your edited requirements were reset to the defaults. Your projects are unchanged.";
   }
   if (!isRecord(data) || data.version !== STATE_VERSION) {
     return {
@@ -53,9 +73,9 @@ export function parsePersisted(raw: string | null): LoadResult {
     version: STATE_VERSION,
     projects: projects.map((p) => ({ ...p, notes: isRecord(p.notes) ? p.notes : {}, powerRails: isRecord(p.powerRails) ? p.powerRails : {} })),
     compareIds: Array.isArray(data.compareIds) ? data.compareIds.filter((x): x is string => typeof x === "string") : [],
-    categoryRequirements: isRecord(data.categoryRequirements) ? (data.categoryRequirements as PersistedState["categoryRequirements"]) : {}
+    categoryRequirements: isRecord(data.categoryRequirements) ? cleanRequirements(data.categoryRequirements) : {}
   };
   return dropped > 0
     ? { state, notice: `${dropped} saved project(s) were damaged and could not be loaded. A backup copy was kept on this device.`, corruptRaw: raw }
-    : { state };
+    : { state, notice: migratedNotice };
 }
