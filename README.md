@@ -128,4 +128,4 @@ Seven draft category schemas (MOSFET, DC-DC converter, MCU, IMU, capacitor, conn
 
 ## Next build milestone
 
-Phase 1 tasks B–E are implemented (only the engineer review of the draft schemas remains open). Phase 2 is the backend that imports device backups through the contracts in `docs/DATA_MIGRATION.md`. See `docs/checklists/PHASE1.md` and `docs/ROADMAP.md`.
+Phase 1 tasks B–E are implemented (only the engineer review of the draft schemas remains open). Phase 2 (requirements-first selection, in the app) is in progress: `docs/checklists/PHASE2.md`. The backend that imports device backups through the contracts in `docs/DATA_MIGRATION.md` is Phase 2.5, before Phase 3 ingestion. See `docs/ROADMAP.md`.

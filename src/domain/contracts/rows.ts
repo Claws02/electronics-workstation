@@ -10,7 +10,7 @@ import { isUserPart } from "../userParts";
  *
  * Row shapes mirror db/migrations/0001_initial.sql column for column. The
  * mappers turn the app's in-memory model into rows; tests insert them into a
- * real (in-memory) PostgreSQL to prove the model fits the schema. The Phase 2
+ * real (in-memory) PostgreSQL to prove the model fits the schema. The Phase 2.5
  * backend imports device backups through the same mappers.
  */
 

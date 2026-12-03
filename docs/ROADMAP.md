@@ -1,6 +1,6 @@
 # Development roadmap
 
-## Phase 0 — foundation prototype (current)
+## Phase 0 — foundation prototype
 - [x] Establish product direction and UI navigation.
 - [x] Define initial universal component and source contracts.
 - [x] Demonstrate discovery, basic requirement evaluation, and comparison.
@@ -8,15 +8,16 @@
 - [ ] Replace demo seed values with source-verified records.
 
 ## Phase 1 — trustworthy domain model
+Done in 0.3.0–0.5.0 (see `docs/checklists/PHASE1.md`); the engineer review of the 7 draft schemas is still open.
 - [x] Define category schema registry and schema versioning. (Task A; 7 draft schemas awaiting review)
-- [ ] Add typed parameter definitions and unit dimensions. (definitions + dimension contract done in Task A; unit conversion is Task B)
-- [ ] Add min / typ / max / absolute-max / recommended operating qualifiers. (qualifier vocabulary defined in Task A; enforced on values in Task B/C)
-- [ ] Add test conditions, temperature, tolerance, and source page/table.
-- [ ] Add lifecycle event and distributor-offer entities.
-- [ ] Add database migrations and PostgreSQL persistence.
-- [ ] Add automated unit tests for unit conversion and comparison semantics.
+- [x] Add typed parameter definitions and unit dimensions. (Tasks A, B)
+- [x] Add min / typ / max / absolute-max / recommended operating qualifiers. (Tasks B, C)
+- [x] Add test conditions and temperature on values. (Task B) Source page/table references move to Phase 3 (datasheet extraction).
+- [x] Add lifecycle event and distributor-offer entities. (Task D: tables in the PostgreSQL schema)
+- [x] Add database migrations; tested against PostgreSQL (PGlite). (Task D) Server persistence is Phase 2.5.
+- [x] Add automated unit tests for unit conversion and comparison semantics.
 
-## Phase 2 — requirements-first selection
+## Phase 2 — requirements-first selection (current; `docs/checklists/PHASE2.md`)
 - [ ] Create guided category/use-case intake.
 - [ ] Support mandatory constraints, preferences, and derived requirements.
 - [ ] Build category-specific selection templates.
@@ -24,6 +25,11 @@
 - [ ] Explain why every candidate passes, fails, or remains unknown.
 - [ ] Add data completeness and confidence-aware ranking.
 - [ ] Save candidate sets and engineering decision snapshots.
+
+## Phase 2.5 — backend foundation
+- [ ] Python + FastAPI service and PostgreSQL using `db/migrations/`.
+- [ ] Import device backups through the contracts (`docs/DATA_MIGRATION.md`), dry run first.
+- [ ] Server-side home for provider API keys (needed by Phase 3; never in the app).
 
 ## Phase 3 — source ingestion
 - [ ] Select initial manufacturer and distributor sources.
