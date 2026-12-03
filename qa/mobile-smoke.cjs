@@ -184,26 +184,42 @@ async function phoneRun(browser, origin, name, device) {
   await page.locator(".tile", { hasText: "MOSFET" }).tap();
   await pause(page);
   const vds = page.getByLabel("Drain-source voltage rating", { exact: true });
-  await vds.fill("60V");
-  await pause(page);
+  const vdsUnit = page.getByLabel("Drain-source voltage rating, unit", { exact: true });
   const pill = () => page.locator(".part-card .status").first().innerText();
+  check((await vds.inputValue()) === "30" && (await vdsUnit.inputValue()) === "V", tag("number box should hold just the number, unit on its own button"));
+  // First tap lands in the number with it selected: typing replaces the old value.
+  await vds.tap();
+  await pause(page);
+  await page.keyboard.type("60");
+  await pause(page);
+  check((await vds.inputValue()) === "60", tag(`first tap + typing should replace the value, got '${await vds.inputValue()}'`));
   check(/fails/i.test(await pill()), tag(`60 V should fail a 55 V abs-max part, got '${await pill()}'`));
+  // Changing only the unit keeps the number: 60 mV no longer fails.
+  await vdsUnit.selectOption("mV");
+  await pause(page);
+  check((await vds.inputValue()) === "60" && !/fails/i.test(await pill()), tag("changing the unit should keep the number and re-check"));
+  await vdsUnit.selectOption("V");
   await vds.fill("40");
   await pause(page);
-  check(/assumed V/.test(await vds.locator("xpath=..").innerText()), tag("bare number should say which unit was assumed"));
   check(!/fails/i.test(await pill()), tag("40 V should no longer fail"));
+  // Typing a unit still works and moves to the unit button on blur.
+  await vds.fill("45000mV");
+  await vds.blur();
+  await pause(page);
+  check((await vds.inputValue()) === "45000" && (await vdsUnit.inputValue()) === "mV", tag(`typed unit should move to the unit button, got '${await vds.inputValue()}' ${await vdsUnit.inputValue()}`));
   const rds = page.getByLabel("On-resistance", { exact: true });
   await rds.fill("0.5 ma");
   await pause(page);
-  check(/mA|current/.test(await rds.locator("xpath=..").innerText()), tag("wrong-dimension unit should explain itself"));
+  check(/mA|current/.test(await rds.locator("xpath=../..").innerText()), tag("wrong-dimension unit should explain itself"));
+  await page.getByLabel("On-resistance, unit", { exact: true }).selectOption("Ω");
   await rds.fill("50m");
   await pause(page);
-  check(/50 mΩ/.test(await rds.locator("xpath=..").innerText()), tag("bare prefix should read as 50 mΩ"));
+  check(/50 mΩ/.test(await rds.locator("xpath=../..").innerText()), tag("bare prefix should read as 50 mΩ"));
   await layoutProblems(page, tag("requirement editor"));
   await page.screenshot({ path: path.join(SHOTS, `${name}-6b-requirements.png`), fullPage: true });
   await page.getByRole("button", { name: /Reset/ }).tap();
   await pause(page);
-  check((await vds.inputValue()) === "30 V", tag(`reset should restore the 30 V template, got '${await vds.inputValue()}'`));
+  check((await vds.inputValue()) === "30" && (await vdsUnit.inputValue()) === "V", tag(`reset should restore the 30 V template, got '${await vds.inputValue()}'`));
 
   // 7. Reference designs
   await openDrawerAndGo(page, "Reference designs");

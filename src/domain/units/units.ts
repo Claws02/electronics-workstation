@@ -274,3 +274,35 @@ export function convert(value: number, from: string, to: string, dimension?: Dim
 export function assertSameDimension(a: DimensionId, b: DimensionId): void {
   if (a !== b) throw new UnitError(`Cannot compare ${DIMENSIONS[a].label.toLowerCase()} with ${DIMENSIONS[b].label.toLowerCase()}.`);
 }
+
+/** Units offered in a unit picker, per dimension (common engineering choices, small to large). */
+export const UNIT_CHOICES: Record<DimensionId, readonly string[]> = {
+  voltage: ["µV", "mV", "V", "kV"],
+  current: ["nA", "µA", "mA", "A"],
+  power: ["µW", "mW", "W", "kW"],
+  resistance: ["mΩ", "Ω", "kΩ", "MΩ"],
+  capacitance: ["pF", "nF", "µF", "mF", "F"],
+  inductance: ["nH", "µH", "mH", "H"],
+  charge: ["nC", "µC", "C", "mAh", "Ah"],
+  energy: ["mJ", "J", "mWh", "Wh", "kWh"],
+  frequency: ["Hz", "kHz", "MHz", "GHz"],
+  time: ["ns", "µs", "ms", "s", "min", "h"],
+  temperature: ["°C", "°F", "K"],
+  thermal_resistance: ["K/W"],
+  length: ["µm", "mm", "cm", "m", "mil", "in"],
+  area: ["mm²", "cm²", "m²", "AWG"],
+  mass: ["mg", "g", "kg", "oz", "lb"],
+  force: ["mN", "N", "gf", "kgf"],
+  torque: ["mN·m", "N·m", "N·cm", "kgf·cm", "oz·in"],
+  angle: ["°", "rad"],
+  angular_velocity: ["°/s", "rad/s", "rpm"],
+  acceleration: ["mg", "g", "m/s²"],
+  acceleration_noise_density: ["µg/√Hz", "mg/√Hz"],
+  angular_rate_noise_density: ["m°/s/√Hz", "°/s/√Hz"],
+  speed_constant: ["rpm/V", "rad/s/V"],
+  torque_constant: ["mN·m/A", "N·m/A"],
+  information: ["bit", "B", "KB", "MB"],
+  data_rate: ["bit/s", "kbit/s", "Mbit/s"],
+  ratio: ["%", "ppm"],
+  count: ["count"]
+};

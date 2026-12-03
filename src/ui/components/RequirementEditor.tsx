@@ -3,7 +3,8 @@ import { Plus, X } from "lucide-react";
 import { describeRequirement, makeRequirement } from "../../domain/requirements";
 import type { CategorySchema, ParameterDefinition, QuantityParameter } from "../../domain/schema/types";
 import type { Requirement } from "../../domain/types";
-import { formatQuantity } from "../../domain/units/format";
+import { formatNumber } from "../../domain/units/format";
+import { UNIT_CHOICES, fromCanonical, lookupUnit } from "../../domain/units/units";
 import { parseQuantity } from "../../domain/units/parse";
 
 /**
@@ -22,7 +23,27 @@ const COMPARISON_WORD: Record<string, string> = {
   flag: "required"
 };
 
-function UnitField({ param, value, unit, label, placeholder, onCommit }: {
+/** Default unit for a field: the requirement's unit, else the dimension's usual one. */
+function startUnit(param: QuantityParameter, unit?: string): string {
+  if (unit && lookupUnit(unit).some((d) => d.dimension === param.dimension)) return unit;
+  const choices = UNIT_CHOICES[param.dimension];
+  const canonical = lookupUnit(param.canonicalUnit).find((d) => d.dimension === param.dimension)?.symbol;
+  return choices.find((c) => c === canonical) ?? choices[0];
+}
+
+/** Amount of a canonical value expressed in `unit`, for the number box. */
+function amountIn(param: QuantityParameter, value: number | undefined, unit: string): string {
+  if (value === undefined) return "";
+  const def = lookupUnit(unit).find((d) => d.dimension === param.dimension);
+  return def ? formatNumber(fromCanonical(value, def), 6) : String(value);
+}
+
+/**
+ * Number box + unit button. The first tap lands in the number (old value
+ * selected, so typing replaces it); the unit is changed separately. Typing a
+ * unit in the number box ("500mA") still works and moves the unit button.
+ */
+function UnitField({ param, value, unit: unitProp, label, placeholder, onCommit }: {
   param: QuantityParameter;
   value?: number;
   unit?: string;
@@ -31,35 +52,70 @@ function UnitField({ param, value, unit, label, placeholder, onCommit }: {
   onCommit: (value: number | undefined, unit: string | undefined) => void;
 }) {
   const id = useId();
-  const shown = (v?: number) => (v === undefined ? "" : formatQuantity(v, param.dimension, { unit, autoPrefix: false }));
-  const [text, setText] = useState(shown(value));
-  const opts = { dimension: param.dimension, defaultUnit: unit ?? param.canonicalUnit, plausible: param.plausibleRange };
-  const parsed = text.trim() ? parseQuantity(text, opts) : undefined;
-  const echo = parsed?.ok && parsed.display !== text.trim() ? `= ${parsed.display}` : undefined;
+  const [unit, setUnit] = useState(() => startUnit(param, unitProp));
+  const [text, setText] = useState(() => amountIn(param, value, unit));
+  const choices = UNIT_CHOICES[param.dimension].includes(unit) ? UNIT_CHOICES[param.dimension] : [...UNIT_CHOICES[param.dimension], unit];
+  const parse = (t: string, u: string) => parseQuantity(t, { dimension: param.dimension, defaultUnit: u, plausible: param.plausibleRange });
+  const parsed = text.trim() ? parse(text, unit) : undefined;
+  // Bare numbers take the unit button's unit: that's expected here, so don't announce it.
+  const notes = parsed?.ok ? parsed.notes.filter((n) => !n.startsWith("No unit given")) : [];
+  const typedUnit = parsed?.ok && parsed.unit !== unit;
+  // Allow a minus sign where values can be negative (temperatures, gate voltage).
+  const canBeNegative = (param.plausibleRange?.min ?? 0) < 0;
+
+  function commit(t: string, u: string) {
+    if (!t.trim()) return onCommit(undefined, u);
+    const p = parse(t, u);
+    if (p.ok) onCommit(p.value, p.unit);
+  }
+
   return (
     <div className="unit-field">
-      <input
-        id={id}
-        type="text"
-        inputMode="text"
-        autoCapitalize="off"
-        autoCorrect="off"
-        spellCheck={false}
-        aria-label={label}
-        aria-invalid={parsed && !parsed.ok ? true : undefined}
-        aria-describedby={`${id}-help`}
-        placeholder={placeholder}
-        value={text}
-        onChange={(e) => {
-          const next = e.target.value;
-          setText(next);
-          if (!next.trim()) return onCommit(undefined, unit);
-          const p = parseQuantity(next, opts);
-          if (p.ok) onCommit(p.value, p.unit);
-        }}
-      />
-      <small id={`${id}-help`} className={parsed && !parsed.ok ? "field-error" : parsed?.ok && (parsed.implausible || parsed.notes.length) ? "field-note" : "field-echo"}>
-        {parsed && !parsed.ok ? parsed.error : [echo, ...(parsed?.ok ? parsed.notes : [])].filter(Boolean).join(" · ")}
+      <div className="unit-box">
+        <input
+          id={id}
+          type="text"
+          inputMode={canBeNegative ? "text" : "decimal"}
+          enterKeyHint="done"
+          autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          aria-label={label}
+          aria-invalid={parsed && !parsed.ok ? true : undefined}
+          aria-describedby={`${id}-help`}
+          placeholder={placeholder}
+          value={text}
+          onFocus={(e) => { const el = e.currentTarget; requestAnimationFrame(() => el.select()); }}
+          onChange={(e) => { setText(e.target.value); commit(e.target.value, unit); }}
+          onBlur={() => {
+            // "500mA" typed into the number box: move the unit to the button.
+            const p = text.trim() ? parse(text, unit) : undefined;
+            if (p?.ok && p.unit !== unit && lookupUnit(p.unit).some((d) => d.dimension === param.dimension)) {
+              setUnit(p.unit);
+              setText(formatNumber(p.amount, 6));
+            }
+          }}
+        />
+        <select
+          className="unit-select"
+          aria-label={`${label}, unit`}
+          value={unit}
+          onChange={(e) => {
+            const u = e.target.value;
+            setUnit(u);
+            // Keep the number, change what it means: "500" + mA = 500 mA.
+            const p = text.trim() ? parse(text, unit) : undefined;
+            const t = p?.ok && typedUnit ? formatNumber(p.amount, 6) : text;
+            setText(t);
+            commit(t, u);
+          }}
+        >
+          {choices.map((u) => <option key={u} value={u}>{u}</option>)}
+        </select>
+      </div>
+      <small id={`${id}-help`} className={parsed && !parsed.ok ? "field-error" : parsed?.ok && (parsed.implausible || notes.length) ? "field-note" : "field-echo"}>
+        {parsed && !parsed.ok ? parsed.error : [typedUnit && parsed?.ok ? `= ${parsed.display}` : undefined, ...notes].filter(Boolean).join(" · ")}
       </small>
     </div>
   );
@@ -104,7 +160,7 @@ function RequirementRow({ schema, req, onChange, onRemove }: { schema: CategoryS
           </div>
         )}
         {param.dataType === "quantity" && (param.comparison === "at_least" || param.comparison === "at_most") && (
-          <UnitField param={param} value={req.value} unit={req.unit} label={param.label} placeholder="value and unit" onCommit={(v, u) => set({ value: v, unit: u })} />
+          <UnitField param={param} value={req.value} unit={req.unit} label={param.label} placeholder="value" onCommit={(v, u) => set({ value: v, unit: u })} />
         )}
         {param.dataType === "quantity" && param.comparison === "target" && (
           <div className="range-fields">
