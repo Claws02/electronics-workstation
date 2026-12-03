@@ -35,4 +35,9 @@ describe("part form routes", () => {
     for (const r of cases) expect(parseRoute(formatRoute(r))).toEqual(r);
     expect(navSection({ page: "partForm" })).toBe("parts");
   });
+  it("routes the data page", () => {
+    expect(parseRoute("#/data")).toEqual({ page: "data" });
+    expect(formatRoute({ page: "data" })).toBe("#/data");
+    expect(navSection({ page: "data" })).toBe("data");
+  });
 });

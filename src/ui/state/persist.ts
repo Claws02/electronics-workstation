@@ -46,12 +46,27 @@ function isUserPartInput(v: unknown): v is UserPartInput {
     typeof v.manufacturerPartNumber === "string" && typeof v.datasheetUrl === "string" && isRecord(v.specs);
 }
 
+function isDecision(v: unknown): boolean {
+  return isRecord(v) && typeof v.id === "string" && typeof v.subsystemId === "string" && typeof v.componentId === "string" &&
+    typeof v.componentLabel === "string" && typeof v.verdict === "string" && typeof v.decidedAt === "string" &&
+    Array.isArray(v.requirements) && Array.isArray(v.checks);
+}
+
+/** Keep only well-formed decisions, keyed by their own building block. */
+function cleanDecisions(raw: unknown): Project["decisions"] {
+  if (!isRecord(raw)) return {};
+  const out: Project["decisions"] = {};
+  for (const d of Object.values(raw)) if (isDecision(d)) out[(d as Project["decisions"][string]).subsystemId] = d as Project["decisions"][string];
+  return out;
+}
+
 function cleanRequirements(raw: Record<string, unknown>): Record<string, Requirement[]> {
   const out: Record<string, Requirement[]> = {};
   for (const [k, list] of Object.entries(raw)) if (Array.isArray(list)) out[k] = list.filter(isRequirement);
   return out;
 }
 
+/** Shared validation for saved state and imported backups (same rules both ways). */
 export function parsePersisted(raw: string | null): LoadResult {
   if (raw === null) return { state: emptyState() };
   let data: unknown;
@@ -79,7 +94,7 @@ export function parsePersisted(raw: string | null): LoadResult {
   const dropped = Array.isArray(data.projects) ? data.projects.length - projects.length : 0;
   const state: PersistedState = {
     version: STATE_VERSION,
-    projects: projects.map((p) => ({ ...p, notes: isRecord(p.notes) ? p.notes : {}, powerRails: isRecord(p.powerRails) ? p.powerRails : {} })),
+    projects: projects.map((p) => ({ ...p, notes: isRecord(p.notes) ? p.notes : {}, powerRails: isRecord(p.powerRails) ? p.powerRails : {}, decisions: cleanDecisions(p.decisions) })),
     compareIds: Array.isArray(data.compareIds) ? data.compareIds.filter((x): x is string => typeof x === "string") : [],
     categoryRequirements: isRecord(data.categoryRequirements) ? cleanRequirements(data.categoryRequirements) : {},
     userParts: Array.isArray(data.userParts) ? data.userParts.filter(isUserPartInput) : []

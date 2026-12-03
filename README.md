@@ -1,4 +1,4 @@
-# Circuit Intelligence Workstation — Foundation Build 0.1.0
+# Circuit Intelligence Workstation — Foundation Build 0.5.0
 
 A requirements-first electronics component selection and comparison workstation. This is an early frontend/domain-model prototype intended to establish the product direction and data architecture.
 
@@ -53,7 +53,9 @@ npm run schemas:sync   # regenerate docs/schemas/ and the schema lock after edit
    has a **Why?** breakdown (✓ pass / ✗ fail / ? missing data). Add parts to the project shortlist or to Compare.
    Categories without catalog parts link to DigiKey, Mouser, Octopart and LCSC searches.
 4. **Add a part from its datasheet:** on Find parts, enter a candidate's key specs and the datasheet link. It is checked like any other part, marked *entered by you*, and saved on your device. Compare shows each value's source.
-5. **Reference designs:** browse architectures, design pitfalls, safety notes, and open-source projects to study.
+5. **Choose this part:** on a building block, choose one of its shortlisted parts and say why. The app saves the choice with the requirements and verdict at that moment, and warns later if the part data, requirements or rules have changed since.
+6. **Your data:** everything is saved in this browser. Download a backup file to keep it safe or to move work between your phone and computer; importing shows what's in the file first, then merges (the most recently changed copy wins) or replaces.
+7. **Reference designs:** browse architectures, design pitfalls, safety notes, and open-source projects to study.
 
 Requirement fields understand units: type "500 mA", "3V3", "4k7" or "-40 to 85 °C". A plain number uses the field's unit, and the app always shows how it read your input. Checks distinguish pass, warning (typical-only values, too little margin below an absolute maximum, different test conditions), fail and unknown (missing data is never a pass).
 
@@ -86,14 +88,19 @@ src/
       __tests__/    Validator, registry, lock, and built-in schema tests
     units/          Dimension / canonical-unit contract
     types.ts        Canonical component and requirement contracts
+    contracts/      Database row contracts + mappers (contract 1.0.0)
+    design/         Reference designs, sizing, thermal, projects, decisions
     evaluate.ts     Explainable candidate evaluation
     compare.ts      Normalized comparison rows
   App.tsx           Initial workstation experience
   styles.css        Responsive interface styling
+db/
+  migrations/       PostgreSQL schema (tested with PGlite in Vitest)
 scripts/
   sync-schemas.ts   Generates docs/schemas/ and the schema lock
 docs/
   ADDING_A_CATEGORY.md  How to add or version a category schema
+  DATA_MIGRATION.md     Contracts, PostgreSQL design, device → server import plan
   schemas/          Generated parameter dictionaries (do not edit)
   checklists/       Per-phase task checklists
   ARCHITECTURE.md   System architecture and data design
@@ -121,4 +128,4 @@ Seven draft category schemas (MOSFET, DC-DC converter, MCU, IMU, capacitor, conn
 
 ## Next build milestone
 
-Phase 1 continues with Task B (unit-aware values), then requirement evaluation, database contracts, and the DC-DC regulator journey. See `docs/checklists/PHASE1.md` and `docs/ROADMAP.md`.
+Phase 1 tasks B–E are implemented (only the engineer review of the draft schemas remains open). Phase 2 is the backend that imports device backups through the contracts in `docs/DATA_MIGRATION.md`. See `docs/checklists/PHASE1.md` and `docs/ROADMAP.md`.
