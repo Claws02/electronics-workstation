@@ -2,6 +2,8 @@
 
 A requirements-first electronics component selection and comparison workstation. This is an early frontend/domain-model prototype intended to establish the product direction and data architecture.
 
+Where things stand and what's next: [`docs/STATUS.md`](docs/STATUS.md). What was done: [`docs/LOG.md`](docs/LOG.md).
+
 ## What is included
 
 - React + TypeScript + Vite application.
