@@ -1,5 +1,5 @@
 import { ExternalLink } from "lucide-react";
-import { STATUS_LABEL, freshness, formatPrice, latestOffers, type Lane, type PartRow } from "../../domain/partsdb";
+import { STATUS_LABEL, fieldLabel, formatMoney, freshness, formatPrice, latestOffers, standardFields, type Lane, type PartRow, type PartSpec } from "../../domain/partsdb";
 
 export const LANE_LABEL: Record<Lane, string> = { f: "Maker", p: "Press", c: "Community" };
 export const LANE_HELP: Record<Lane, string> = {
@@ -21,16 +21,29 @@ export function originLabel(row: PartRow): string {
   return row.o === "watch" ? "New" : row.o === "base" ? "Go-to part" : "In a design";
 }
 
-/** All specs with where each value came from. */
+/**
+ * The group's standard fields in a fixed order (a gap reads "Unknown", never a guess),
+ * then any other specs the row has, each with where the value came from.
+ */
 export function SpecList({ row }: { row: PartRow }) {
+  const std = row.o === "watch" ? [] : standardFields(row.grp);
+  const stdKeys = new Set(std.map((f) => f.k));
+  const extra = row.sp.filter((s) => !stdKeys.has(s[0]));
+  const item = (key: string, label: string, spec: PartSpec | undefined) => (
+    <div key={key} className={spec ? undefined : "unknown"}>
+      <dt>{label}</dt>
+      {spec
+        ? <dd>{spec[1]} <a href={row.src[spec[3]]} target="_blank" rel="noreferrer noopener" aria-label={`Source for ${label}`}><LaneTag lane={spec[2]} /></a></dd>
+        : <dd>Unknown</dd>}
+    </div>
+  );
   return (
     <dl className="pdb-specs">
-      {row.sp.map(([label, value, lane, s], i) => (
-        <div key={i}>
-          <dt>{label}</dt>
-          <dd>{value} <a href={row.src[s]} target="_blank" rel="noreferrer noopener" aria-label={`Source for ${label}`}><LaneTag lane={lane} /></a></dd>
-        </div>
-      ))}
+      {std.map((f) => item(f.k, f.label, row.sp.find((s) => s[0] === f.k)))}
+      {extra.map((s, i) => item(`x${i}`, fieldLabel(row.grp, s[0]), s))}
+      {row.ds !== undefined && (
+        <div><dt>Datasheet</dt><dd><a href={row.src[row.ds]} target="_blank" rel="noreferrer noopener">Open <ExternalLink size={12} /></a></dd></div>
+      )}
     </dl>
   );
 }
@@ -46,7 +59,7 @@ export function OfferList({ row, today }: { row: PartRow; today: string }) {
         return (
           <li key={o.v}>
             <a href={row.src[o.s]} target="_blank" rel="noreferrer noopener"><strong>{o.v}</strong><ExternalLink size={12} /></a>
-            <span className="pdb-price">{formatPrice(o)}</span>
+            <span className="pdb-price">{formatPrice(o)}{(o.br ?? []).map((b) => <small key={b[0]}> · {formatMoney(b[1], o.cur)} @ {b[0].toLocaleString("en-US")}</small>)}</span>
             <span>{o.lt !== undefined ? `${o.lt} wk lead` : "lead unknown"}</span>
             <span>{o.stk !== undefined ? `${o.stk.toLocaleString("en-US")} in stock` : "stock unknown"}</span>
             <span className={f.stale ? "pdb-age stale" : "pdb-age"}>{f.label}{f.stale && !o.c ? ", recheck" : ""}</span>

@@ -5,7 +5,13 @@ import { schemaRegistry } from "../../schema";
 import {
   EMPTY_PROGRESS,
   MAX_ROW_BYTES,
+  autoQuiz,
   buildQuiz,
+  coverage,
+  fieldLabel,
+  priceAt,
+  quizFor,
+  standardFields,
   completeCard,
   currentStreak,
   deckOrder,
@@ -65,8 +71,18 @@ describe("data/parts.jsonl (the real database)", () => {
     expect(db.rows.filter((r) => r.o === "base").length).toBeGreaterThanOrEqual(6);
   });
 
-  it("gives every part a quiz whose answers come from its own specs", () => {
-    for (const r of db.rows) expect(r.q?.length ?? 0, r.id).toBeGreaterThanOrEqual(2);
+  it("gives every part a quiz of at least 2 questions (hand-written or made from its fields)", () => {
+    for (const r of db.rows) expect(quizFor(r, db.rows).length, r.id).toBeGreaterThanOrEqual(2);
+  });
+
+  it("records go-to parts with the standard keys, a datasheet and a dated price", () => {
+    for (const r of db.rows.filter((x) => x.o === "base")) {
+      const keys = new Set(standardFields(r.grp).map((f) => f.k));
+      const std = r.sp.filter((s) => keys.has(s[0])).length;
+      expect(std, r.id).toBeGreaterThanOrEqual(Math.min(4, keys.size));
+      expect(r.ds, `${r.id} datasheet`).toBeDefined();
+      if (r.st !== "eol") expect((r.buy ?? []).length, `${r.id} offers`).toBeGreaterThan(0);
+    }
   });
 
   it("sorts rows by id so diffs stay small", () => {
@@ -181,7 +197,8 @@ describe("filter and sort", () => {
   it("filters by text, group and workstation category", () => {
     expect(filterRows([a, b, c], { grp: "imu" }).map((r) => r.id)).toEqual(["acme-b"]);
     expect(filterRows([a, b, c], { text: "acme b" }).map((r) => r.id)).toEqual([]);
-    expect(filterRows([a, b, c], { text: " B " }).map((r) => r.id)).toEqual(["acme-b"]);
+    expect(filterRows([a, b, c], { text: " IMU " }).map((r) => r.id)).toEqual(["acme-b"]);
+    expect(filterRows([a, b, c], { text: "48 mhz" }).length).toBe(3);
     expect(filterRows([a, b, c], { ws: "microcontroller" }).map((r) => r.id)).toEqual(["acme-a", "acme-c"]);
   });
 
@@ -242,5 +259,74 @@ describe("Learn", () => {
   it("levels up every 100 XP", () => {
     expect(level(0)).toEqual({ level: 1, into: 0, need: 100 });
     expect(level(250)).toEqual({ level: 3, into: 50, need: 100 });
+  });
+});
+
+describe("standard fields", () => {
+  const base = (extra: Partial<PartRow> = {}) => row({
+    o: "base",
+    grp: "mosfet",
+    id: "acme-x1",
+    src: ["https://example.com/x1", "https://example.com/x1.pdf"],
+    ds: 1,
+    sp: [["pol", "N-Channel", "f", 0], ["vds", "30 V", "f", 0], ["id", "5.7A (Ta)", "f", 0], ["pkg", "SOT-23-3", "f", 0]],
+    ...extra
+  });
+
+  it("labels standard keys and keeps free labels as written", () => {
+    expect(fieldLabel("mosfet", "rds")).toBe("On-resistance (max)");
+    expect(fieldLabel("mcu", "Core")).toBe("Core");
+    expect(fieldLabel("mcu", "Wireless")).toBe("Wireless");
+  });
+
+  it("counts what's known, including datasheet, price at 1 and 100, and lead time", () => {
+    const c = coverage(base({ buy: [{ v: "DigiKey", p: 0.52, cur: "USD", q: 1, br: [[100, 0.2043]], lt: 16, at: "2026-10-01", l: "f", s: 0 }] }));
+    expect(c.total).toBe(standardFields("mosfet").length + 4);
+    expect(c.missing).toEqual(["On-resistance (max)", "Gate threshold (max)", "Gate charge (max)", "Operating temperature"]);
+    expect(coverage(base()).missing).toContain("Price at 100");
+  });
+
+  it("warns about unknown standard fields on go-to rows only", () => {
+    const line = (r: PartRow) => JSON.stringify(r);
+    const db = parsePartsDb([line(base()), line(row({ id: "acme-x2", mpn: "X2" }))].join("\n"));
+    expect(db.errors).toEqual([]);
+    expect(db.warnings.map((w) => w.id)).toEqual(["acme-x1"]);
+    expect(db.warnings[0].message).toContain("rds");
+  });
+
+  it("checks datasheet index and price breaks", () => {
+    expect(validateRow(base({ ds: 5 }))).toContain("ds must index src");
+    const e = validateRow(base({ buy: [{ v: "DigiKey", p: 1, cur: "USD", q: 1, br: [[0, 1]], at: "2026-12-01", l: "f", s: 0 }] }));
+    expect(e).toContain("buy[0].br must be [[quantity, price], ...]");
+  });
+
+  it("reads the price at a quantity from p/q or the breaks, lowest seller first", () => {
+    const r = base({ buy: [
+      { v: "DigiKey", p: 0.52, cur: "USD", q: 1, br: [[100, 0.2043]], at: "2026-12-01", l: "f", s: 0 },
+      { v: "Mouser", p: 0.48, cur: "USD", q: 1, br: [[100, 0.25]], at: "2026-12-01", l: "f", s: 0 }
+    ] });
+    expect(priceAt(r, 1)?.offer.v).toBe("Mouser");
+    expect(priceAt(r, 100)).toMatchObject({ price: 0.2043, atQty: 100 });
+    expect(priceAt(r, 1000)).toMatchObject({ price: 0.2043, atQty: 100 });
+    expect(priceAt(r, 50)).toMatchObject({ price: 0.48, atQty: 1 });
+    const h7 = base({ buy: [{ v: "DigiKey", p: 18.9, cur: "USD", q: 1, br: [[90, 12.91378]], at: "2026-10-22", l: "f", s: 0 }] });
+    expect(priceAt(h7, 100)).toMatchObject({ price: 12.91378, atQty: 90 });
+    expect(priceAt(base({ buy: [{ v: "LCSC", p: 3, cur: "USD", at: "2026-12-01", l: "f", s: 0 }] }), 1)).toBeUndefined();
+  });
+
+  it("makes quiz questions only from recorded values, with wrong answers from peers", () => {
+    const a = base();
+    const b = base({ id: "acme-x2", mpn: "X2", sp: [["pol", "P-Channel", "f", 0], ["vds", "20 V", "f", 0], ["id", "4A", "f", 0], ["pkg", "SOT-23", "f", 0]] });
+    const c = base({ id: "acme-x3", mpn: "X3", sp: [["pol", "N-Channel", "f", 0], ["vds", "60 V", "f", 0], ["id", "0.2A", "f", 0], ["pkg", "SC-70", "f", 0]] });
+    const items = autoQuiz(a, [a, b, c]);
+    expect(items.length).toBeGreaterThanOrEqual(2);
+    for (const [q, ans, w1, w2] of items) {
+      expect(a.sp.some((s) => s[1] === ans), q).toBe(true);
+      expect([w1, w2].every((w) => w !== ans)).toBe(true);
+    }
+    // "Channel" has only one distinct wrong value among peers, so it is never asked.
+    expect(items.some(([q]) => q.includes("channel"))).toBe(false);
+    expect(autoQuiz(a, [a, b, c])).toEqual(items);
+    expect(quizFor(a, [a])).toEqual([]);
   });
 });

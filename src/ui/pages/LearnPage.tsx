@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Check, Database, Flame, Lightbulb, SkipForward, Sparkles, Trophy, X } from "lucide-react";
 import { partsDb } from "../../data/partsDb";
-import { GROUP_LABEL, buildQuiz, completeCard, currentStreak, deckOrder, level, type PartRow } from "../../domain/partsdb";
+import { GROUP_LABEL, buildQuiz, quizFor, completeCard, currentStreak, deckOrder, level, type PartRow } from "../../domain/partsdb";
 import { Notice, PageHeader } from "../components/common";
 import { OfferList, SpecList, StatusTag, originLabel } from "../components/PartBits";
 import type { Route } from "../route";
@@ -55,7 +55,7 @@ function LearnCard({ row, today, reviewing, savedIdea, onFinish, onSkip }: {
   row: PartRow; today: string; reviewing: boolean; savedIdea?: string;
   onFinish: (correct: number, idea?: string) => void; onSkip: () => void;
 }) {
-  const quiz = useMemo(() => buildQuiz(row.q, `${row.id}#${today}`), [row.id, row.q, today]);
+  const quiz = useMemo(() => buildQuiz(quizFor(row, partsDb.rows), `${row.id}#${today}`), [row, today]);
   const [picks, setPicks] = useState<Array<number | undefined>>(() => quiz.map(() => undefined));
   const [idea, setIdea] = useState(savedIdea ?? "");
   const [showIdeas, setShowIdeas] = useState(false);

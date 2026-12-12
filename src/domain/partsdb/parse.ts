@@ -1,3 +1,4 @@
+import { standardFields } from "./fields";
 import { LANES, PART_GROUPS, PART_KINDS, PART_ORIGINS, PART_STATUSES, type ParseIssue, type PartRow, type PartsDb } from "./types";
 
 /** Largest a single row may be before the check fails. Keeps the DB small on purpose. */
@@ -45,6 +46,7 @@ export function validateRow(r: unknown, knownCategory?: (id: string) => boolean)
   if (!src.length) e.push("src must list at least one URL");
   src.forEach((u, i) => { if (typeof u !== "string" || !u.startsWith("https://")) e.push(`src[${i}] must be an https URL`); });
   const srcOk = (i: unknown) => Number.isInteger(i) && (i as number) >= 0 && (i as number) < src.length;
+  if (p.ds !== undefined && !srcOk(p.ds)) e.push("ds must index src");
 
   if (!Array.isArray(p.sp) || p.sp.length < 2) e.push("sp needs at least 2 specs");
   else p.sp.forEach((s, i) => {
@@ -62,6 +64,10 @@ export function validateRow(r: unknown, knownCategory?: (id: string) => boolean)
       if (o.p !== undefined && !(typeof o.p === "number" && o.p > 0)) e.push(`${at}.p must be a positive number`);
       if (o.p !== undefined && !(typeof o.cur === "string" && CUR.test(o.cur))) e.push(`${at}.cur must be a 3-letter currency code`);
       if (o.q !== undefined && !(Number.isInteger(o.q) && o.q > 0)) e.push(`${at}.q must be a positive integer`);
+      if (o.br !== undefined) {
+        if (!Array.isArray(o.br) || !o.br.every((b: unknown) => Array.isArray(b) && b.length === 2 && Number.isInteger(b[0]) && b[0] > 0 && typeof b[1] === "number" && b[1] > 0)) e.push(`${at}.br must be [[quantity, price], ...]`);
+        else if (!(typeof o.cur === "string" && CUR.test(o.cur))) e.push(`${at}.br needs cur`);
+      }
       if (o.stk !== undefined && !(Number.isInteger(o.stk) && o.stk >= 0)) e.push(`${at}.stk must be a whole number`);
       if (o.lt !== undefined && !(typeof o.lt === "number" && o.lt >= 0)) e.push(`${at}.lt must be weeks (number)`);
       if (o.p === undefined && o.lt === undefined && o.stk === undefined) e.push(`${at} has no price, lead time or stock`);
@@ -108,6 +114,10 @@ export function parsePartsDb(text: string, knownCategory?: (id: string) => boole
     const bytes = new TextEncoder().encode(raw).length;
     if (bytes > MAX_ROW_BYTES) errors.push({ line, id, message: `row is ${bytes} bytes (limit ${MAX_ROW_BYTES})` });
     if (!row.sp.some((s) => s[2] === "f")) warnings.push({ line, id, message: "no spec from the maker's own page yet" });
+    if (row.o !== "watch") {
+      const gaps = standardFields(row.grp).filter((f) => !row.sp.some((s) => s[0] === f.k)).map((f) => f.k);
+      if (gaps.length) warnings.push({ line, id, message: `standard fields unknown: ${gaps.join(", ")}` });
+    }
     rows.push(row);
   });
   return { rows, errors, warnings, bytes: new TextEncoder().encode(text).length };

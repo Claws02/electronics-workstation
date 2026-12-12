@@ -26,7 +26,11 @@ export type PartKind = (typeof PART_KINDS)[number];
 export const PART_ORIGINS = ["watch", "base", "design"] as const;
 export type PartOrigin = (typeof PART_ORIGINS)[number];
 
-/** [label, value as the source states it, lane, index into `src`]. */
+/**
+ * [label, value as the source states it, lane, index into `src`].
+ * Go-to rows use the standard short keys from fields.ts as the label ("vds", "rds"…);
+ * watch rows may use a free label.
+ */
 export type PartSpec = readonly [string, string, Lane, number];
 
 /**
@@ -44,6 +48,8 @@ export interface PartOffer {
   cur?: string;
   /** Quantity the price is for. Absent = the seller's "from" price (lowest tier, quantity not shown). */
   q?: number;
+  /** More price breaks in the same currency: [quantity, unit price], e.g. [[100, 0.2043]]. */
+  br?: readonly (readonly [number, number])[];
   /** Units in stock at `at`. */
   stk?: number;
   /** Manufacturer standard lead time in weeks. */
@@ -82,6 +88,8 @@ export interface PartRow {
   ws?: string;
   /** Source URLs; specs and offers point here by index. */
   src: readonly string[];
+  /** Index into `src` of the datasheet (or the maker's spec page when no PDF is public). */
+  ds?: number;
   sp: readonly PartSpec[];
   /** 1–3 possible uses. Always inference. */
   use: readonly string[];

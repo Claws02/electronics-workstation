@@ -7,7 +7,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## In flight
 
-Nothing open.
+- Parts database standard fields and 52 hand-checked parts: pull request open, waiting on Caleb's review.
 
 ## Next up (ranked)
 
@@ -18,6 +18,8 @@ Nothing open.
 
 ## Later / ideas
 
+- Parts database: add the bulk LCSC catalog (yaqwsx jlcparts) as a separate tier once the download site is allowed; recheck prices dated October 2026 (`docs/PARTS_DB.md`).
+
 - Phase 2.5 backend; replace demo seed values with source-verified records (`docs/ROADMAP.md`).
 
 ## Waiting on Caleb
@@ -26,7 +28,7 @@ Nothing open.
 
 ## Known issues
 
-None recorded.
+- `npm run qa:mobile` hasn't been run on the parts database Table view (needs Playwright Chromium installed).
 
 ## Read more
 
