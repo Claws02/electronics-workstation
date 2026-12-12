@@ -375,6 +375,25 @@ async function phoneRun(browser, origin, name, device) {
   await layoutProblems(page, tag("parts database"));
   await page.screenshot({ path: path.join(SHOTS, `${name}-9-partsdb.png`), fullPage: true });
 
+  // 9b. LCSC catalog tier: loads on demand, group table with standard fields, class filter, unknowns shown as ?
+  await page.getByRole("button", { name: "LCSC catalog" }).tap();
+  await page.locator(".lcsc-table").waitFor({ timeout: 10000 });
+  check(/tier=lcsc/.test(page.url()), tag("LCSC tier should be in the URL"));
+  await page.locator(".tile", { hasText: "MOSFETs" }).tap();
+  const vdsHead = page.locator(".lcsc-table thead th", { hasText: "Drain-source voltage" });
+  await vdsHead.waitFor({ timeout: 5000 }).catch(() => {});
+  check((await vdsHead.count()) === 1, tag("MOSFET table should show the standard fields"));
+  await page.getByRole("button", { name: /^Basic/ }).tap();
+  await pause(page);
+  const basicRows = page.locator(".lcsc-table tbody tr");
+  check((await basicRows.count()) >= 1 && (await page.locator(".lcsc-table .lcsc-cls:not(.cls-B)").count()) === 0, tag("Basic filter should leave only Basic parts"));
+  check((await page.locator(".lcsc-table tbody th", { hasText: "AO3400A" }).count()) >= 1, tag("AO3400A (Basic) should be listed"));
+  await page.getByLabel("Search the LCSC catalog").fill("C20917");
+  await pause(page);
+  check((await basicRows.count()) === 1, tag("searching an LCSC code should find that one part"));
+  await layoutProblems(page, tag("lcsc catalog"));
+  await page.screenshot({ path: path.join(SHOTS, `${name}-9b-lcsc.png`), fullPage: true });
+
   // 10. Learn: answer the quiz, add an idea, finish the card; the streak survives a reload
   await openDrawerAndGo(page, "Learn");
   check((await title()) === "Learn", tag("learn title"));

@@ -7,7 +7,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## In flight
 
-- Parts database standard fields and 52 hand-checked parts: pull request open, waiting on Caleb's review.
+- Bulk LCSC catalog tier (`data/lcsc.jsonl`, 1,209 parts): pull request open, waiting on Caleb's review. Not merged.
 
 ## Next up (ranked)
 
@@ -18,17 +18,20 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## Later / ideas
 
-- Parts database: add the bulk LCSC catalog (yaqwsx jlcparts) as a separate tier once the download site is allowed; recheck prices dated October 2026 (`docs/PARTS_DB.md`).
+- Parts database: recheck prices dated October 2026 (`docs/PARTS_DB.md`).
+- LCSC tier: rerun `npm run lcsc:import` now and then (stock and prices are a Dec 12, 2026 snapshot); maybe a "Find parts" link into the LCSC table for the matching group; maybe flag values where LCSC's parametric data and description disagree.
 
 - Phase 2.5 backend; replace demo seed values with source-verified records (`docs/ROADMAP.md`).
 
 ## Waiting on Caleb
 
+- Review the LCSC catalog PR. Decision made: Basic + Preferred plus Extended with at least 20,000 in stock (Basic + Preferred alone is only ~60 parts in these groups).
+
 - Try the 14.4 V reverse-polarity case in the app (from the CLAW Studio sheet).
 
 ## Known issues
 
-- `npm run qa:mobile` hasn't been run on the parts database Table view (needs Playwright Chromium installed).
+- LCSC values are the seller's data, unverified; standard labels say "max" where LCSC doesn't say typical or max (noted on the tab).
 
 ## Read more
 

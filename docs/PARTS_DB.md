@@ -69,16 +69,37 @@ Coverage ("N/M fields known" on each card) counts these plus datasheet, price at
 
 ## Checks
 
-- `npx vitest run src/domain/partsdb` validates the real file (every row, sizes, quiz grounding, workstation categories, and that every go-to part has standard keys, a datasheet and an offer unless it's end-of-life) plus the query, price and Learn logic. It runs inside `npm run check`.
+- `npx vitest run src/domain/partsdb` validates the real files (`parts.jsonl` here; `lcsc.jsonl` in the LCSC section above) (every row, sizes, quiz grounding, workstation categories, and that every go-to part has standard keys, a datasheet and an offer unless it's end-of-life) plus the query, price and Learn logic. It runs inside `npm run check`.
 - The watch's own `python3 components/_kit/watch.py selftest` checks the export side.
+
+## Bulk LCSC tier (`data/lcsc.jsonl`)
+
+A separate, larger file of JLC assembly parts, so `data/parts.jsonl` stays small and hand-checked. Shown on the Parts database page under **LCSC catalog** (`#/db?tier=lcsc`), loaded only when that tab opens.
+
+- **Source:** the [jlcparts](https://yaqwsx.github.io/jlcparts/) catalog (LCSC's parametric data, rebuilt daily by jlcparts). Every shard is checked against the sha256 in its manifest.
+- **What's kept:** the seven groups with standard fields (mcu, rf, imu, sensor, power, motor-driver, mosfet), from the LCSC subcategories listed in `LCSC_SOURCES` (`src/domain/partsdb/lcscMap.ts`). Every JLC **Basic** and **Preferred** part, plus **Extended** parts with at least 20,000 in stock (`--min-stock`). Basic and Preferred alone are only about 60 parts in these groups (in the Dec 12, 2026 build: 38 MOSFETs, 17 regulators, 6 MCUs, 1 IMU; none in RF, sensors or motor drivers), so the stock rule gives every group real coverage.
+- **Rebuild:** `npm run lcsc:import` (downloads into `.cache/jlcparts`, which is git-ignored; `--offline` reuses it). The script refuses to write a file that doesn't parse.
+- **Format:** line 1 is a header (`fmt`, `v`, source, build time `created`, read date `at`, currency, `minStock`, datasheet base URL, column names). Each other line is `[lcsc, mpn, mfr, grp, kind, cls, stk, br, ds, cat, sp]`: LCSC code, part number, maker as LCSC names it, group, chip or module, class `B`/`P`/`E`, stock, price breaks `[[qty, USD], ...]`, datasheet (a JLC file id, a full URL, or empty), LCSC subcategory, and specs keyed by the standard field keys. Sorted by LCSC code, so a rebuild diffs cleanly.
+- **Extra keys** beyond the standard list: `drop` (dropout), `sby` (standby current, as LCSC names it: never relabelled as quiescent current), `vgs` (gate-source rating).
+
+### Mapping rules (no guessing)
+
+- Values are jlcparts' SI numbers re-rendered with the unit jlcparts defines for their type (`48 mΩ @ 2.5 V`). A test condition jlcparts doesn't have is dropped; a missing main value leaves the field unknown.
+- Types with no unit in jlcparts (acceleration, angular rate, bit counts) are kept only when LCSC's own description shows the same number with its unit (`±16g` → `±16 g`).
+- Where the parametric field keeps one end of a range the description gives (`3.6` vs `2V~3.6V`), the description's range is used.
+- `n/a` only where the LCSC category rules a field out: switching frequency on linear regulators, gyro fields on accelerometer-only parts.
+- Category names fill a field only where they state it: sensor "Measures" (e.g. Temperature Sensors → Temperature), motor type from the motor-driver subcategory, "Linear (LDO)" for linear regulators.
+- The standard labels say "max" for on-resistance, gate threshold and gate charge; LCSC's data doesn't say whether a value is typical or maximum. The tab says so.
+
+### Checked
+
+`src/domain/partsdb/__tests__/lcsc.test.ts` tests the rules on attribute definitions copied from the catalog and validates the real file (header, every line, size under 600 KB, order, spot values). Cross-check against LCSC's own description text in the Dec 12, 2026 build: 7,423 of 8,428 numeric values appear there verbatim. Most misses are formatting (`±0.5℃` vs `-0.5 °C ~ 0.5 °C`) or values the description omits. Three MOSFET values disagree with the description inside LCSC's data (AO3422 and AO4882 drain current, FS3415 V_DS); the parametric value is kept.
 
 ## Learn progress
 
 Kept on the device under `ciw:learn` (streak, XP, learned parts, your build ideas). It is not in the backup file yet.
 
 ## Not yet
-
-- The bulk LCSC catalog (yaqwsx jlcparts) as a separate, larger tier. Its download site is blocked from the cloud session.
 
 - Live distributor APIs (Phase 3). Snapshots come from public product pages during the weekly run.
 - Learn progress in backup and restore.

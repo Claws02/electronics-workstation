@@ -13,7 +13,8 @@ describe("hash routes", () => {
     { page: "roadmap" },
     { page: "learn" },
     { page: "db" },
-    { page: "db", grp: "imu", ws: "imu" }
+    { page: "db", grp: "imu", ws: "imu" },
+    { page: "db", tier: "lcsc", grp: "mosfet" }
   ])("round-trips %j", (route) => {
     expect(parseRoute(formatRoute(route))).toEqual(route);
   });

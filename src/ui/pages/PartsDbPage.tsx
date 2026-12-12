@@ -4,6 +4,7 @@ import { partsDb } from "../../data/partsDb";
 import { GROUP_LABEL, PART_GROUPS, STATUS_LABEL, coverage, fieldValue, filterRows, formatMoney, formatPrice, leadWeeks, latestOffers, priceAt, sortRows, standardFields, type PartGroup, type PartRow, type SortKey } from "../../domain/partsdb";
 import { schemaRegistry } from "../../domain/schema";
 import { Notice, PageHeader } from "../components/common";
+import { LcscCatalogView } from "../components/LcscCatalogView";
 import { OfferList, SpecList, StatusTag, originLabel } from "../components/PartBits";
 import type { Route } from "../route";
 import { localDay } from "../state/useLearnProgress";
@@ -19,6 +20,7 @@ export default function PartsDbPage({ navigate, route }: { navigate: (r: Route) 
   const [sort, setSort] = useState<SortKey>("newest");
   const [view, setView] = useState<"cards" | "table">("cards");
   const today = localDay();
+  const lcsc = route.tier === "lcsc";
   const rows = partsDb.rows;
   const grp = PART_GROUPS.includes(route.grp as PartGroup) ? (route.grp as PartGroup) : undefined;
   const wsLabel = route.ws ? schemaRegistry.latest(route.ws)?.label.split(" / ")[0] : undefined;
@@ -31,9 +33,18 @@ export default function PartsDbPage({ navigate, route }: { navigate: (r: Route) 
   return (
     <section className="page-section">
       <PageHeader eyebrow="PARTS DATABASE" title={<>What's <em>new</em> in parts</>}
-        intro={`${rows.length} parts: ${newCount} found by the weekly watch and ${rows.length - newCount} go-to parts to compare them with. Prices and lead times are dated snapshots, not live quotes. The whole file is ${kb} KB.`}>
+        intro={lcsc
+          ? "The bulk LCSC catalog: JLC assembly parts with LCSC's own parametric data, mapped to the same standard fields. It's a separate file that loads when you open this tab."
+          : `${rows.length} parts: ${newCount} found by the weekly watch and ${rows.length - newCount} go-to parts to compare them with. Prices and lead times are dated snapshots, not live quotes. The whole file is ${kb} KB.`}>
         <button className="primary-button" onClick={() => navigate({ page: "learn" })}><GraduationCap size={15} /> Learn the new parts</button>
       </PageHeader>
+
+      <div className="segmented pdb-tier" role="group" aria-label="Which parts">
+        <button aria-pressed={!lcsc} className={!lcsc ? "active" : ""} onClick={() => navigate({ page: "db" })}>Tracked parts ({rows.length})</button>
+        <button aria-pressed={lcsc} className={lcsc ? "active" : ""} onClick={() => navigate({ page: "db", tier: "lcsc" })}>LCSC catalog</button>
+      </div>
+
+      {lcsc ? <LcscCatalogView route={route} navigate={navigate} /> : <>
 
       {partsDb.errors.length > 0 && (
         <Notice tone="warn"><strong>{partsDb.errors.length} problem(s) in the parts file</strong><p>Rows with problems are hidden until fixed: {partsDb.errors.slice(0, 3).map((e) => `line ${e.line}: ${e.message}`).join("; ")}</p></Notice>
@@ -118,6 +129,7 @@ export default function PartsDbPage({ navigate, route }: { navigate: (r: Route) 
       )}
 
       <Notice>Each value is tagged with where it came from: <b>Maker</b> (the manufacturer's or seller's own page), <b>Press</b> (a news write-up) or <b>Community</b> (unverified). Tap a tag to open its source. A price marked <b>recheck</b> is over 30 days old; a <b>cached copy</b> came from a stored page of unknown age. Missing values show as unknown. Always confirm against the datasheet before you design a part in.</Notice>
+      </>}
     </section>
   );
 }

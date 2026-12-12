@@ -556,3 +556,21 @@ table{border-collapse:collapse;width:100%;min-width:560px;text-align:left}
 .pdb-table tbody th small{display:block;font:400 10px 'DM Sans',sans-serif;color:#7f95a8}
 .pdb-table td.unknown{color:#5d7183}
 .pdb-table-wrap .micro-note{padding:0 10px 10px}
+
+/* LCSC catalog tier (0.9) */
+.notice a{color:#80d6c8;text-underline-offset:3px}
+.pdb-tier{margin:0 0 16px}
+.lcsc-classes .chip small{font:10px 'DM Mono',monospace;color:#7f95a8;margin-left:4px}
+.lcsc-links{display:flex;gap:10px;margin-top:4px;font:400 10px 'DM Mono',monospace}
+.lcsc-links a{color:#80d6c8;display:inline-flex;align-items:center;gap:3px;text-decoration:none}
+.lcsc-links a:hover{text-decoration:underline}
+.lcsc-cls{font:10px 'DM Mono',monospace;padding:3px 6px;border-radius:4px;white-space:nowrap;background:#1d2a38;color:#a9bccb}
+.lcsc-cls.cls-B{background:#163a3c;color:#8ddfd1}
+.lcsc-cls.cls-P{background:#1c2d42;color:#9fc6ef}
+.lcsc-more{margin:4px 0 16px}
+@media(max-width:760px){
+  .pdb-tier{display:flex}
+  .pdb-tier button{flex:1}
+  .lcsc-links a{min-height:32px}
+  .lcsc-more{min-height:44px;width:100%}
+}
