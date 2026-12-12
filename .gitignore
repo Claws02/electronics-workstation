@@ -6,3 +6,6 @@ dist
 *.tsbuildinfo
 .DS_Store
 qa/shots
+
+# jlcparts download cache (npm run lcsc:import)
+.cache/

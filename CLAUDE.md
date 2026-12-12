@@ -19,6 +19,7 @@ Requirements-first electronics component selection workstation. React + TS + Vit
 - `src/domain/userParts.ts`: parts entered from datasheets (stored as text, rebuilt via `buildRecord`); `src/data/catalog.ts` merges them with the samples.
 - `src/data/sampleComponents.ts`: unverified seed records authored as source text (`q("4.5 V", "rec_min")`), resolved at load.
 - `src/data/datasheetParts.ts`: real parts transcribed from manufacturer datasheets (revision + "p.N" note per value, confidence unverified). Never add values from memory; P-channel values are magnitudes except the signed V_GS window.
+- `src/domain/partsdb/`: compact parts DB (`data/parts.jsonl`, `docs/PARTS_DB.md`); `lcsc.ts` + `lcscMap.ts` = bulk LCSC tier (`data/lcsc.jsonl`, built by `npm run lcsc:import` from jlcparts; regenerate, never hand-edit).
 - `src/domain/intake/presets.ts`: use-case presets (MOSFET, DC-DC) → requirements + input checklist + assumptions; UI in `src/ui/components/IntakeCard.tsx`.
 - `src/App.tsx` (shell, drawer, routing) + `src/ui/` (hash routes, persisted state, pages, components). UI only: no engineering logic in React components.
 
@@ -38,7 +39,7 @@ Requirements-first electronics component selection workstation. React + TS + Vit
 - DB contracts, migrations, device → server import: `docs/DATA_MIGRATION.md`
 
 ## Don't read
-- `docs/schemas/*` (generated; read the source in `categories/`), `package-lock.json`, `dist/`.
+- `docs/schemas/*` (generated; read the source in `categories/`), `data/lcsc.jsonl` (generated, ~420 KB; grep a code instead), `package-lock.json`, `dist/`.
 
 ## Session protocol (CLAW repo standard v1)
 

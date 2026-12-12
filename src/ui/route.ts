@@ -14,8 +14,8 @@ export type Route =
   | { page: "roadmap" }
   /** One card per new part: specs, cost, a quiz and a build challenge. */
   | { page: "learn" }
-  /** The compact parts database (data/parts.jsonl): what's new, cost and lead time. */
-  | { page: "db"; grp?: string; ws?: string }
+  /** The compact parts database (data/parts.jsonl): what's new, cost and lead time. tier "lcsc" = the bulk LCSC catalog (data/lcsc.jsonl). */
+  | { page: "db"; grp?: string; ws?: string; tier?: "lcsc" }
   /** Backup, restore and what is stored on this device. */
   | { page: "data" };
 
@@ -54,7 +54,7 @@ export function parseRoute(hash: string): Route {
     case "learn":
       return { page: "learn" };
     case "db":
-      return { page: "db", grp: params.get("grp") ?? undefined, ws: params.get("ws") ?? undefined };
+      return { page: "db", grp: params.get("grp") ?? undefined, ws: params.get("ws") ?? undefined, tier: params.get("tier") === "lcsc" ? "lcsc" : undefined };
     default:
       return { page: "projects" };
   }
@@ -99,6 +99,7 @@ export function formatRoute(route: Route): string {
       const params = new URLSearchParams();
       if (route.grp) params.set("grp", route.grp);
       if (route.ws) params.set("ws", route.ws);
+      if (route.tier) params.set("tier", route.tier);
       const q = params.toString();
       return q ? `#/db?${q}` : "#/db";
     }
