@@ -10,7 +10,10 @@ describe("hash routes", () => {
     { page: "compare" },
     { page: "references" },
     { page: "reference", id: "multirotor-drone" },
-    { page: "roadmap" }
+    { page: "roadmap" },
+    { page: "learn" },
+    { page: "db" },
+    { page: "db", grp: "imu", ws: "imu" }
   ])("round-trips %j", (route) => {
     expect(parseRoute(formatRoute(route))).toEqual(route);
   });

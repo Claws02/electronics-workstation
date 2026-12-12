@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, Check, FilePlus2, Pencil, Plus, RotateCcw, Search } from "lucide-react";
+import { ArrowLeft, Check, FilePlus2, Pencil, Plus, RotateCcw, Search, Sparkles } from "lucide-react";
 import { buildCatalog } from "../../data/catalog";
+import { partsDb } from "../../data/partsDb";
+import { newerInCategory } from "../../domain/partsdb";
 import { activeRequirements } from "../../domain/design/selection";
 import { isUserPart } from "../../domain/userParts";
 import { getArchitecture } from "../../domain/design/architectures";
@@ -94,6 +96,8 @@ export default function PartsPage({ store, navigate, route }: { store: AppStore;
     store.update((s) => ({ ...s, projects: s.projects.map((p) => (p.id === project.id ? touch(toggleShortlist(p, componentId, subsystem.id)) : p)) }));
   }
 
+  const newer = category ? newerInCategory(partsDb.rows, category) : [];
+
   const simpleParams = schema?.parameters.filter((p) => p.level === "simple") ?? [];
   const cards = ranked ? ranked.map((r) => ({ component: r.component, evaluation: r })) : visible.map((c) => ({ component: c, evaluation: undefined }));
 
@@ -116,6 +120,17 @@ export default function PartsPage({ store, navigate, route }: { store: AppStore;
           </button>
         ))}
       </div>
+
+      {schema && newer.length > 0 && (
+        <div className="newer-banner">
+          <Sparkles size={17} />
+          <div>
+            <strong>{newer.length} newer part{newer.length === 1 ? "" : "s"} in this category</strong>
+            <span>Found by the weekly watch, latest {newer[0].mpn}. Worth a look before you lock a design.</span>
+          </div>
+          <button className="text-button" onClick={() => navigate({ page: "db", ws: category })}>See {newer.length === 1 ? "it" : "them"}</button>
+        </div>
+      )}
 
       {schema && (
         <details className="block-details what-matters">

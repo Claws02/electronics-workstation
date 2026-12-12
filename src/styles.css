@@ -466,3 +466,75 @@ table{border-collapse:collapse;width:100%;min-width:560px;text-align:left}
   .intake-chosen,.intake-notes{font-size:13px}
   .more-specs{font-size:12px}
 }
+
+/* Parts database and Learn (v0.7) */
+.newer-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border:1px solid #2f5f5c;border-radius:10px;background:#11292b;color:#8ddfd1}
+.newer-banner>div{flex:1;min-width:200px}
+.newer-banner strong{display:block;font-size:13px;color:#e6f6f4}
+.newer-banner span{display:block;font-size:12px;color:#9fb8c0;margin-top:2px}
+.pdb-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0 12px}
+.pdb-tools .searchbox{flex:1;min-width:220px;margin:0}
+.pdb-sort{display:flex;align-items:center;gap:8px;font:11px 'DM Mono',monospace;color:#8095a9;letter-spacing:1px}
+.pdb-sort select{background:#101c2a;border:1px solid #2b3a4b;border-radius:8px;color:#e7edf4;padding:10px 12px;font-size:13px;font-family:'DM Sans',sans-serif}
+.pdb-origin{align-self:flex-start;font:10px 'DM Mono',monospace;letter-spacing:.5px;color:#9fb0c0;border:1px solid #34485a;border-radius:10px;padding:3px 8px;white-space:nowrap}
+.pdb-origin.new{color:#0a2221;background:#5ed6c2;border-color:#5ed6c2}
+.pdb-what,.learn-what{font-size:13px;line-height:1.5;color:#c3d0db;margin:10px 0}
+.pdb-facts{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:#9fb0c0}
+.pdb-facts b{color:#e8f0f5;font-weight:700}
+.pdb-status{font:10px 'DM Mono',monospace;color:#8ddfd1;border:1px solid #2f5f5c;border-radius:10px;padding:2px 8px;align-self:flex-start;white-space:nowrap}
+.pdb-status.warn{color:#e5c17b;border-color:#5a4a2c}
+.pdb-more{margin-top:12px;border-top:1px solid #223241;padding-top:8px}
+.pdb-more summary{cursor:pointer;font-size:12px;color:#8ddfd1;padding:10px 0;min-height:40px;display:flex;align-items:center}
+.pdb-more h4{font:600 12px Manrope,sans-serif;color:#dbe6ee;margin:14px 0 6px}
+.pdb-more h4 small{font-weight:400;color:#7f95a8}
+.pdb-specs{display:grid;gap:6px;margin:8px 0 0}
+.pdb-specs>div{display:grid;grid-template-columns:minmax(90px,30%) 1fr;gap:10px;font-size:12px}
+.pdb-specs dt{color:#8397aa}
+.pdb-specs dd{margin:0;color:#e1eaf0;overflow-wrap:anywhere}
+.pdb-specs a{text-decoration:none;display:inline-block;margin-left:4px}
+.lane{font:9px 'DM Mono',monospace;border-radius:8px;padding:1px 6px;vertical-align:1px;border:1px solid}
+.lane-f{color:#8ddfd1;border-color:#2f5f5c}
+.lane-p{color:#a9b8f0;border-color:#3c4a7a}
+.lane-c{color:#e5c17b;border-color:#5a4a2c}
+.pdb-offers{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.pdb-offers li{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;font-size:12px;color:#9fb0c0;padding:8px 10px;border:1px solid #223241;border-radius:8px}
+.pdb-offers a{display:inline-flex;align-items:center;gap:4px;color:#e8f0f5;text-decoration:none}
+.pdb-offers small{flex-basis:100%;font-size:11px;color:#71879b}
+.pdb-price{font:600 13px 'DM Mono',monospace;color:#e8f0f5}
+.pdb-age{color:#71879b}
+.pdb-age.stale{color:#e5c17b}
+.learn-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 16px}
+.learn-stats>div{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:12px;border:1px solid #273747;border-radius:10px;background:#101a27;color:#5ed6c2}
+.learn-stats svg{grid-row:span 2}
+.learn-stats strong{font:700 17px Manrope,sans-serif;color:#eaf0f7}
+.learn-stats span{font-size:11px;color:#8397aa}
+.learn-bar{grid-column:1/-1;height:6px;border-radius:3px;background:#1c2d3d;margin-top:8px;overflow:hidden}
+.learn-bar i{display:block;height:100%;background:#5ed6c2;border-radius:3px}
+.learn-card{padding:18px;border:1px solid #2f5f5c;border-radius:14px;background:#0f1d2a}
+.learn-card header{display:flex;justify-content:space-between;gap:12px}
+.learn-card h2{font:800 26px Manrope,sans-serif;letter-spacing:-.5px;color:#f0f4fa;margin:6px 0 0;overflow-wrap:anywhere}
+.learn-card header p{margin:2px 0 0;font-size:13px;color:#8397aa}
+.learn-quiz{margin-top:18px}
+.learn-quiz h3,.learn-challenge h3{font:700 15px Manrope,sans-serif;color:#e8f0f5;margin:0 0 8px}
+.learn-quiz h3 small{font:11px 'DM Mono',monospace;color:#7f95a8;margin-left:6px}
+.learn-quiz fieldset{border:0;padding:0;margin:0 0 14px;display:grid;gap:8px}
+.learn-quiz legend{font-size:13px;color:#dbe6ee;margin-bottom:8px;padding:0}
+.quiz-option{display:flex;align-items:center;gap:8px;text-align:left;min-height:44px;padding:10px 12px;border:1px solid #2c4651;background:#152733;color:#c9dbe2;border-radius:9px;font-size:13px}
+.quiz-option:not(:disabled):hover{border-color:#58cbbb}
+.quiz-option.right{border-color:#58cbbb;background:#163a3c;color:#e6f6f4}
+.quiz-option.wrong{border-color:#8a4a4a;background:#2e1c1f;color:#f2c4c4}
+.quiz-option.dim{opacity:.55}
+.learn-score{font-size:13px;color:#8ddfd1;margin:0}
+.learn-challenge{margin-top:6px}
+.learn-challenge .field-label{display:flex;align-items:center;gap:6px}
+.learn-challenge .text-button{margin-top:8px}
+.learn-db-link{margin-top:16px}
+.primary-button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:760px){
+  .learn-stats{grid-template-columns:repeat(2,1fr)}
+  .pdb-sort select,.learn-challenge textarea{font-size:16px}
+  .pdb-tools .searchbox{min-width:0;flex-basis:100%}
+  .learn-card{padding:14px}
+  .learn-card .card-actions button{width:100%;min-height:44px}
+  .newer-banner .text-button,.learn-db-link,.learn-challenge .text-button{min-height:44px}
+}
