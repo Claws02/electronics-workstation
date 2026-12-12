@@ -362,6 +362,37 @@ async function phoneRun(browser, origin, name, device) {
   check(/Merged\. Added 0 project/.test(await page.locator(".data-card .banner[role=status]").innerText().catch(() => "")), tag("merge result should report nothing new"));
   fs.unlinkSync(file);
 
+  // 9. Parts database: new parts with dated price and lead time, filter by group
+  await openDrawerAndGo(page, "Parts database");
+  check((await title()) === "Parts database", tag("parts database title"));
+  check((await page.locator(".pdb-card").count()) >= 15, tag("parts database should list every part"));
+  check((await page.locator(".pdb-origin.new").count()) >= 1, tag("watch-found parts should be marked New"));
+  await page.locator(".pdb-card").first().locator(".pdb-more summary").tap();
+  check((await page.locator(".pdb-card").first().locator(".lane").count()) >= 1, tag("specs should show where each value came from"));
+  await page.locator(".tile", { hasText: "IMUs" }).tap();
+  await pause(page);
+  check((await page.locator(".pdb-card").count()) >= 1 && /grp=imu/.test(page.url()), tag("group filter should narrow the list"));
+  await layoutProblems(page, tag("parts database"));
+  await page.screenshot({ path: path.join(SHOTS, `${name}-9-partsdb.png`), fullPage: true });
+
+  // 10. Learn: answer the quiz, add an idea, finish the card; the streak survives a reload
+  await openDrawerAndGo(page, "Learn");
+  check((await title()) === "Learn", tag("learn title"));
+  const learn = page.locator(".learn-card");
+  check(await learn.getByRole("button", { name: /Answer the quiz to finish/ }).isDisabled(), tag("finish should wait for the quiz"));
+  const questions = learn.locator(".learn-quiz fieldset");
+  for (let i = 0; i < await questions.count(); i++) await questions.nth(i).locator(".quiz-option").first().tap();
+  check((await learn.locator(".quiz-option.right").count()) === await questions.count(), tag("each answered question should mark the right option"));
+  await learn.getByLabel(/What would you build with it/).fill("QA: a tiny test rig");
+  await learn.getByRole("button", { name: /Show some ideas/ }).tap();
+  await layoutProblems(page, tag("learn"));
+  await page.screenshot({ path: path.join(SHOTS, `${name}-10-learn.png`), fullPage: true });
+  await learn.getByRole("button", { name: /Finish card/ }).tap();
+  await pause(page);
+  check(/^1\//.test(await page.locator(".learn-stats > div").nth(3).locator("strong").innerText()), tag("finishing a card should count it as learned"));
+  await page.reload({ waitUntil: "networkidle" });
+  check((await page.locator(".learn-stats > div").first().locator("strong").innerText()) === "1", tag("streak should survive a reload"));
+
   check(errors.length === 0, tag(`console errors: ${errors.join(" | ")}`));
   await ctx.close();
 }

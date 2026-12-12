@@ -12,6 +12,10 @@ export type Route =
   | { page: "references" }
   | { page: "reference"; id: string }
   | { page: "roadmap" }
+  /** One card per new part: specs, cost, a quiz and a build challenge. */
+  | { page: "learn" }
+  /** The compact parts database (data/parts.jsonl): what's new, cost and lead time. */
+  | { page: "db"; grp?: string; ws?: string }
   /** Backup, restore and what is stored on this device. */
   | { page: "data" };
 
@@ -47,6 +51,10 @@ export function parseRoute(hash: string): Route {
       return { page: "roadmap" };
     case "data":
       return { page: "data" };
+    case "learn":
+      return { page: "learn" };
+    case "db":
+      return { page: "db", grp: params.get("grp") ?? undefined, ws: params.get("ws") ?? undefined };
     default:
       return { page: "projects" };
   }
@@ -85,11 +93,20 @@ export function formatRoute(route: Route): string {
       return "#/roadmap";
     case "data":
       return "#/data";
+    case "learn":
+      return "#/learn";
+    case "db": {
+      const params = new URLSearchParams();
+      if (route.grp) params.set("grp", route.grp);
+      if (route.ws) params.set("ws", route.ws);
+      const q = params.toString();
+      return q ? `#/db?${q}` : "#/db";
+    }
   }
 }
 
 /** Which top-level navigation item a route belongs to. */
-export function navSection(route: Route): "projects" | "parts" | "compare" | "references" | "roadmap" | "data" {
+export function navSection(route: Route): "projects" | "parts" | "db" | "learn" | "compare" | "references" | "roadmap" | "data" {
   if (route.page === "project") return "projects";
   if (route.page === "reference") return "references";
   if (route.page === "partForm") return "parts";

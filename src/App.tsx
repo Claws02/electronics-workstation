@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Activity, ArrowDownUp, ChevronRight, HardDrive, Library, Lightbulb, Menu, Search, X, Zap } from "lucide-react";
+import { Activity, ArrowDownUp, ChevronRight, Database, GraduationCap, HardDrive, Library, Lightbulb, Menu, Search, X, Zap } from "lucide-react";
 import { buildCatalog } from "./data/catalog";
 import { getArchitecture } from "./domain/design/architectures";
 import { schemaRegistry } from "./domain/schema";
 import ComparePage from "./ui/pages/ComparePage";
 import DataPage from "./ui/pages/DataPage";
+import LearnPage from "./ui/pages/LearnPage";
 import PartFormPage from "./ui/pages/PartFormPage";
+import PartsDbPage from "./ui/pages/PartsDbPage";
 import PartsPage from "./ui/pages/PartsPage";
 import ProjectPage from "./ui/pages/ProjectPage";
 import ProjectsPage from "./ui/pages/ProjectsPage";
@@ -21,6 +23,8 @@ type Section = ReturnType<typeof navSection>;
 const NAV_ITEMS: Array<{ section: Section; label: string; route: Route; icon: typeof Search }> = [
   { section: "projects", label: "Projects", route: { page: "projects" }, icon: Lightbulb },
   { section: "parts", label: "Find parts", route: { page: "parts" }, icon: Search },
+  { section: "db", label: "Parts database", route: { page: "db" }, icon: Database },
+  { section: "learn", label: "Learn", route: { page: "learn" }, icon: GraduationCap },
   { section: "compare", label: "Compare", route: { page: "compare" }, icon: ArrowDownUp },
   { section: "references", label: "Reference designs", route: { page: "references" }, icon: Library },
   { section: "data", label: "Your data", route: { page: "data" }, icon: HardDrive },
@@ -116,6 +120,8 @@ export default function App() {
         {route.page === "compare" && <ComparePage store={store} navigate={navigate} />}
         {route.page === "references" && <ReferencesPage navigate={navigate} />}
         {route.page === "reference" && <ReferencePage id={route.id} store={store} navigate={navigate} />}
+        {route.page === "db" && <PartsDbPage navigate={navigate} route={route} />}
+        {route.page === "learn" && <LearnPage navigate={navigate} />}
         {route.page === "roadmap" && <RoadmapPage />}
         {route.page === "data" && <DataPage store={store} />}
 
@@ -134,6 +140,8 @@ function pageTitle(route: Route, projects: { id: string; name: string }[]): stri
     case "compare": return "Compare";
     case "references": return "Reference designs";
     case "reference": return getArchitecture(route.id)?.name ?? "Reference design";
+    case "db": return "Parts database";
+    case "learn": return "Learn";
     case "roadmap": return "Roadmap";
     case "data": return "Your data";
   }
