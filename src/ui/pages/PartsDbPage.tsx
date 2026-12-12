@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { GraduationCap, Search, X } from "lucide-react";
 import { partsDb } from "../../data/partsDb";
-import { GROUP_LABEL, PART_GROUPS, filterRows, formatPrice, leadWeeks, latestOffers, sortRows, unitPrice, type PartGroup, type SortKey } from "../../domain/partsdb";
+import { GROUP_LABEL, PART_GROUPS, STATUS_LABEL, coverage, fieldValue, filterRows, formatMoney, formatPrice, leadWeeks, latestOffers, priceAt, sortRows, standardFields, type PartGroup, type PartRow, type SortKey } from "../../domain/partsdb";
 import { schemaRegistry } from "../../domain/schema";
 import { Notice, PageHeader } from "../components/common";
 import { OfferList, SpecList, StatusTag, originLabel } from "../components/PartBits";
@@ -17,6 +17,7 @@ const SORTS: Array<{ key: SortKey; label: string }> = [
 export default function PartsDbPage({ navigate, route }: { navigate: (r: Route) => void; route: Extract<Route, { page: "db" }> }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("newest");
+  const [view, setView] = useState<"cards" | "table">("cards");
   const today = localDay();
   const rows = partsDb.rows;
   const grp = PART_GROUPS.includes(route.grp as PartGroup) ? (route.grp as PartGroup) : undefined;
@@ -64,13 +65,22 @@ export default function PartsDbPage({ navigate, route }: { navigate: (r: Route) 
             {SORTS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
           </select>
         </label>
+        {grp && (
+          <div className="segmented" role="group" aria-label="View">
+            <button aria-pressed={view === "cards"} className={view === "cards" ? "active" : ""} onClick={() => setView("cards")}>Cards</button>
+            <button aria-pressed={view === "table"} className={view === "table" ? "active" : ""} onClick={() => setView("table")}>Table</button>
+          </div>
+        )}
       </div>
 
-      <div className="card-list">
+      {grp && view === "table" ? <GroupTable rows={visible} grp={grp} /> : <div className="card-list">
         {visible.map((r) => {
-          const unit = unitPrice(r);
-          const anyPrice = unit ?? latestOffers(r).find((o) => o.p !== undefined);
+          const one = priceAt(r, 1);
+          const at100 = priceAt(r, 100);
+          const hundred = at100 && at100.atQty > 1 ? at100 : undefined;
+          const anyPrice = one ? undefined : latestOffers(r).find((o) => o.p !== undefined);
           const lead = leadWeeks(r);
+          const cov = r.o === "watch" ? undefined : coverage(r);
           return (
             <article key={r.id} className="part-card pdb-card">
               <header>
@@ -83,9 +93,12 @@ export default function PartsDbPage({ navigate, route }: { navigate: (r: Route) 
               <p className="pdb-what">{r.what}</p>
               <div className="pdb-facts">
                 <StatusTag row={r} />
-                <span><b>{anyPrice ? formatPrice(anyPrice) : "price unknown"}</b>{anyPrice ? ` · ${anyPrice.v}` : ""}</span>
+                {one
+                  ? <span><b>{formatMoney(one.price, one.offer.cur)}</b> each{hundred ? ` · ${formatMoney(hundred.price, hundred.offer.cur)} @ 100` : ""} · {one.offer.v}</span>
+                  : <span><b>{anyPrice ? formatPrice(anyPrice) : "price unknown"}</b>{anyPrice ? ` · ${anyPrice.v}` : ""}</span>}
                 <span>{lead !== undefined ? `${lead} wk lead` : "lead unknown"}</span>
                 {r.ann && <span>Announced {r.ann}</span>}
+                {cov && <span className={cov.known === cov.total ? "pdb-cov full" : "pdb-cov"} title={cov.missing.length ? `Unknown: ${cov.missing.join(", ")}` : "Every standard field is known"}>{cov.known}/{cov.total} fields known</span>}
               </div>
               <details className="pdb-more">
                 <summary>Specs, prices and ideas</summary>
@@ -98,7 +111,7 @@ export default function PartsDbPage({ navigate, route }: { navigate: (r: Route) 
             </article>
           );
         })}
-      </div>
+      </div>}
 
       {visible.length === 0 && (
         <div className="empty-card"><h3>No parts match</h3><p>Try a broader keyword or another group.</p></div>
@@ -106,5 +119,40 @@ export default function PartsDbPage({ navigate, route }: { navigate: (r: Route) 
 
       <Notice>Each value is tagged with where it came from: <b>Maker</b> (the manufacturer's or seller's own page), <b>Press</b> (a news write-up) or <b>Community</b> (unverified). Tap a tag to open its source. A price marked <b>recheck</b> is over 30 days old; a <b>cached copy</b> came from a stored page of unknown age. Missing values show as unknown. Always confirm against the datasheet before you design a part in.</Notice>
     </section>
+  );
+}
+
+/** One row per part, one column per standard field: the group as a real table. Scrolls sideways on a phone. */
+function GroupTable({ rows, grp }: { rows: readonly PartRow[]; grp: PartGroup }) {
+  const fields = standardFields(grp);
+  const money = (r: PartRow, q: number) => { const x = priceAt(r, q); return x && (q === 1 || x.atQty > 1) ? formatMoney(x.price, x.offer.cur) : undefined; };
+  const cell = (v: string | undefined) => (v === undefined ? <td className="unknown">?</td> : <td>{v}</td>);
+  return (
+    <div className="pdb-table-wrap" tabIndex={0} aria-label={`${GROUP_LABEL[grp]} table`}>
+      <table className="pdb-table">
+        <thead>
+          <tr>
+            <th scope="col">Part</th><th scope="col">Status</th><th scope="col">Price @1</th><th scope="col">@100</th><th scope="col">Lead</th>
+            {fields.map((f) => <th scope="col" key={f.k}>{f.label}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const lead = leadWeeks(r);
+            return (
+              <tr key={r.id}>
+                <th scope="row">{r.mpn}<small>{r.mfr}</small></th>
+                <td>{STATUS_LABEL[r.st]}</td>
+                {cell(money(r, 1))}
+                {cell(money(r, 100))}
+                {cell(lead !== undefined ? `${lead} wk` : undefined)}
+                {fields.map((f) => <Fragment key={f.k}>{cell(fieldValue(r, f.k))}</Fragment>)}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="micro-note">? = not found in the sources checked. Prices are dated snapshots; open a card for the date and seller.</p>
+    </div>
   );
 }

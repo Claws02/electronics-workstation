@@ -41,6 +41,29 @@ export function unitPrice(row: PartRow): PartOffer | undefined {
   return ones.sort((a, b) => (a.p as number) - (b.p as number))[0];
 }
 
+/**
+ * Unit price when buying `qty`, across sellers' latest snapshots, lowest first.
+ * Uses the largest quantity break at or below `qty` (buying 100 earns the 90-piece
+ * price), read from `p`/`q` and the `br` breaks. A "from" price with no quantity is
+ * never used. No currency conversion.
+ */
+export function priceAt(row: PartRow, qty: number): { offer: PartOffer; price: number; atQty: number } | undefined {
+  const hits: { offer: PartOffer; price: number; atQty: number }[] = [];
+  for (const o of latestOffers(row)) {
+    const breaks: (readonly [number, number])[] = [...(o.br ?? [])];
+    if (o.p !== undefined && o.q !== undefined) breaks.push([o.q, o.p]);
+    const best = breaks.filter((b) => b[0] <= qty).sort((a, b) => b[0] - a[0])[0];
+    if (best) hits.push({ offer: o, price: best[1], atQty: best[0] });
+  }
+  return hits.sort((a, b) => a.price - b.price)[0];
+}
+
+export function formatMoney(amount: number, cur: string | undefined): string {
+  const sym = cur === "USD" ? "$" : cur === "GBP" ? "£" : cur === "EUR" ? "€" : "";
+  const text = amount.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: amount >= 100 ? 2 : 4 });
+  return sym ? `${sym}${text}` : `${text} ${cur ?? ""}`.trim();
+}
+
 /** Shortest lead time quoted across sellers' latest snapshots. */
 export function leadWeeks(row: PartRow): number | undefined {
   const lts = latestOffers(row).map((o) => o.lt).filter((v): v is number => v !== undefined);
@@ -49,9 +72,7 @@ export function leadWeeks(row: PartRow): number | undefined {
 
 export function formatPrice(o: PartOffer): string {
   if (o.p === undefined) return "no price";
-  const sym = o.cur === "USD" ? "$" : o.cur === "GBP" ? "£" : o.cur === "EUR" ? "€" : "";
-  const amount = o.p.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(o.p) ? 0 : 2, maximumFractionDigits: o.p >= 100 ? 2 : 4 });
-  const money = sym ? `${sym}${amount}` : `${amount} ${o.cur}`;
+  const money = formatMoney(o.p, o.cur);
   return o.q === undefined ? `from ${money}` : o.q === 1 ? money : `${money} @ ${o.q.toLocaleString("en-US")}`;
 }
 
@@ -70,7 +91,7 @@ export function filterRows(rows: readonly PartRow[], f: DbFilter): PartRow[] {
     (!f.grp || r.grp === f.grp) &&
     (!f.st || r.st === f.st) &&
     (!f.ws || r.ws === f.ws) &&
-    (!q || [r.mpn, r.mfr, r.what, r.grp].join(" ").toLowerCase().includes(q)));
+    (!q || [r.mpn, r.mfr, r.what, r.grp, ...r.sp.map((x) => x[1])].join(" ").toLowerCase().includes(q)));
 }
 
 /**

@@ -1,3 +1,4 @@
+import { NOT_APPLICABLE, fieldValue, standardFields } from "./fields";
 import { daysBetween } from "./query";
 import type { PartRow, QuizItem } from "./types";
 
@@ -89,6 +90,45 @@ export function buildQuiz(items: readonly QuizItem[] | undefined, seed: string):
     }
     return { question, options, answerIndex: options.indexOf(answer) };
   });
+}
+
+const norm = (v: string) => v.toLowerCase().replace(/\s+/g, "");
+
+/**
+ * Quiz items made from the standard fields: "What's the X of this part?", with the
+ * right value from the row and two wrong values taken from other parts in the same
+ * group. Every answer is the row's own recorded value, so nothing is invented.
+ * Deterministic per part.
+ */
+export function autoQuiz(row: PartRow, rows: readonly PartRow[]): QuizItem[] {
+  const peers = rows.filter((r) => r.grp === row.grp && r.id !== row.id);
+  const fields = standardFields(row.grp);
+  const start = fields.length ? hash(row.id) % fields.length : 0;
+  const out: QuizItem[] = [];
+  for (let n = 0; n < fields.length && out.length < 3; n++) {
+    const f = fields[(start + n) % fields.length];
+    const answer = fieldValue(row, f.k);
+    if (!answer || answer === NOT_APPLICABLE) continue;
+    const seen = new Set([norm(answer)]);
+    const wrong: string[] = [];
+    for (const p of peers) {
+      const v = fieldValue(p, f.k);
+      if (!v || v === NOT_APPLICABLE || seen.has(norm(v))) continue;
+      seen.add(norm(v));
+      wrong.push(v);
+    }
+    if (wrong.length < 2) continue;
+    const r = rng(hash(`${row.id}:${f.k}`));
+    const w1 = wrong.splice(Math.floor(r() * wrong.length), 1)[0];
+    const w2 = wrong[Math.floor(r() * wrong.length)];
+    out.push([`What's the ${f.label.toLowerCase()} of the ${row.mpn}?`, answer, w1, w2]);
+  }
+  return out;
+}
+
+/** Up to 3 questions: the row's own hand-written ones first, then ones made from its standard fields. */
+export function quizFor(row: PartRow, rows: readonly PartRow[]): QuizItem[] {
+  return [...(row.q ?? []), ...autoQuiz(row, rows)].slice(0, 3);
 }
 
 /**

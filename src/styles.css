@@ -538,3 +538,21 @@ table{border-collapse:collapse;width:100%;min-width:560px;text-align:left}
   .learn-card .card-actions button{width:100%;min-height:44px}
   .newer-banner .text-button,.learn-db-link,.learn-challenge .text-button{min-height:44px}
 }
+
+/* Standard fields and group table (v0.8) */
+.pdb-specs>div.unknown dt,.pdb-specs>div.unknown dd{color:#6b7f92}
+.pdb-specs>div.unknown dd{font-style:italic}
+.pdb-cov{font:10px 'DM Mono',monospace;color:#e5c17b}
+.pdb-cov.full{color:#8ddfd1}
+.segmented{display:inline-flex;border:1px solid #2b3a4b;border-radius:8px;overflow:hidden}
+.segmented button{background:#101c2a;color:#9fb0c0;border:0;padding:10px 14px;font-size:12px;min-height:44px}
+.segmented button.active{background:#1c3a3a;color:#e6f6f4}
+.pdb-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #223241;border-radius:10px;margin-bottom:12px}
+.pdb-table-wrap:focus-visible{outline:2px solid #58cbbb;outline-offset:2px}
+.pdb-table{border-collapse:collapse;width:max-content;min-width:100%;font-size:12px}
+.pdb-table th,.pdb-table td{padding:8px 10px;border-bottom:1px solid #1c2b39;text-align:left;vertical-align:top;max-width:220px;color:#dce6ee}
+.pdb-table thead th{font:10px 'DM Mono',monospace;letter-spacing:.5px;color:#8397aa;background:#0f1a27;position:sticky;top:0}
+.pdb-table tbody th{position:sticky;left:0;background:#0f1a27;font:600 12px 'DM Mono',monospace;color:#eaf0f7;white-space:nowrap}
+.pdb-table tbody th small{display:block;font:400 10px 'DM Sans',sans-serif;color:#7f95a8}
+.pdb-table td.unknown{color:#5d7183}
+.pdb-table-wrap .micro-note{padding:0 10px 10px}
