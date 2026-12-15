@@ -20,7 +20,7 @@ One JSON object per line, sorted by `id`, compact separators. Short keys keep th
 |---|---|
 | `id` | `normId(mfr, mpn)`: lowercase, runs of other characters become `-` |
 | `mpn`, `mfr` | Part number and maker, as the maker writes them |
-| `grp` | mcu, rf, sensor, imu, power, motor-driver, mosfet, fpga-soc, compute, passive, interconnect, other |
+| `grp` | mcu, rf, sensor, imu, power, motor-driver, mosfet, bjt, led, switch, fpga-soc, compute, passive, interconnect, other |
 | `kind` | chip, module, board, kit |
 | `what` | One line on what it is |
 | `st` | announced, sampling, orderable, crowdfunding, nrnd, eol, unknown |
@@ -46,6 +46,12 @@ Every part in a group records the same fields, defined once in `src/domain/parts
 | power | topo, vin, vout, iout, fsw, iq |
 | motor-driver | mtype, vm, iout, cfg, ctrl |
 | mosfet | pol, vds, id, rds, vgsth, qg |
+| bjt | pol, vceo, ic, hfe, vcesat, pd |
+| led | color, vf, if, lum, angle |
+| switch | stype, circ, rating, mount, life |
+| passive | ptype, val, tol, rating |
+
+Everyday parts (bjt, led, switch, passive, plus dev boards as `mcu` with `kind: board` and regulator modules as `power` with `kind: module`) were added on Dec 15, 2026 so the CLAW design workshop can pick every part of a build from this file, not only the chips. LED `angle` is the full viewing angle as DigiKey lists it (2θ½). A price in another currency is kept as read, never converted.
 
 Coverage ("N/M fields known" on each card) counts these plus datasheet, price at 1, price at 100 and lead time. The parser warns about unknown standard fields on `base` and `design` rows. The Learn quiz builds extra questions from standard fields, with wrong answers taken from other parts in the same group.
 
@@ -104,3 +110,4 @@ Kept on the device under `ciw:learn` (streak, XP, learned parts, your build idea
 - Live distributor APIs (Phase 3). Snapshots come from public product pages during the weekly run.
 - Learn progress in backup and restore.
 - Linking a `design` row to a project's chosen part automatically.
+- Everyday parts still missing for the first workshop job: a 100 kΩ resistor, a 6 × AA holder, a 12 mm panel-mount latching button rated for the load, and a US price for the 100 nF capacitor (only the South Africa store was read).

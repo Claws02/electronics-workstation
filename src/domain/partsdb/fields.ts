@@ -81,9 +81,36 @@ export const GROUP_FIELDS: Record<PartGroup, readonly FieldDef[]> = {
     { k: "vgsth", label: "Gate threshold (max)" },
     { k: "qg", label: "Gate charge (max)" }
   ],
+  bjt: [
+    { k: "pol", label: "Polarity" },
+    { k: "vceo", label: "Collector-emitter voltage (max)" },
+    { k: "ic", label: "Collector current (max)" },
+    { k: "hfe", label: "DC current gain (min)" },
+    { k: "vcesat", label: "Saturation voltage (max)" },
+    { k: "pd", label: "Power dissipation (max)" }
+  ],
+  led: [
+    { k: "color", label: "Color / color temperature" },
+    { k: "vf", label: "Forward voltage" },
+    { k: "if", label: "Current (test / max)" },
+    { k: "lum", label: "Luminous intensity" },
+    { k: "angle", label: "Viewing angle" }
+  ],
+  switch: [
+    { k: "stype", label: "Type" },
+    { k: "circ", label: "Circuit" },
+    { k: "rating", label: "Contact rating" },
+    { k: "mount", label: "Mounting" },
+    { k: "life", label: "Rated life" }
+  ],
   "fpga-soc": [],
   compute: [],
-  passive: [],
+  passive: [
+    { k: "ptype", label: "Type" },
+    { k: "val", label: "Value" },
+    { k: "tol", label: "Tolerance" },
+    { k: "rating", label: "Power or voltage rating" }
+  ],
   interconnect: [],
   other: []
 };

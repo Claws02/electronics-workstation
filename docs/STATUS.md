@@ -1,13 +1,13 @@
 # Status: electronics-workstation
 
-**Updated:** 2026-12-12 · **State:** Active
+**Updated:** 2026-12-15 · **State:** Active
 **One line:** A requirements-first electronics component selection and comparison workstation (frontend and domain model prototype, 0.6.0).
 
 This is the hand-off. Read it first; update it in the same PR as the work (see `CLAUDE.md`, Session protocol). History goes in [`LOG.md`](LOG.md).
 
 ## In flight
 
-- Bulk LCSC catalog tier (`data/lcsc.jsonl`, 1,209 parts): pull request open, waiting on Caleb's review. Not merged.
+- Everyday parts (21 rows, new groups bjt, led, switch; passive fields): pull request open, waiting on Caleb's review. The LCSC tier merged Dec 12 (PR #12).
 
 ## Next up (ranked)
 
@@ -18,6 +18,8 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## Later / ideas
 
+- Fill the gaps the workshop picker found: 100 kΩ resistor, 6 × AA holder, 12 mm panel latching button, capacitor US price.
+
 - Parts database: recheck prices dated October 2026 (`docs/PARTS_DB.md`).
 - LCSC tier: rerun `npm run lcsc:import` now and then (stock and prices are a Dec 12, 2026 snapshot); maybe a "Find parts" link into the LCSC table for the matching group; maybe flag values where LCSC's parametric data and description disagree.
 
@@ -25,7 +27,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## Waiting on Caleb
 
-- Review the LCSC catalog PR. Decision made: Basic + Preferred plus Extended with at least 20,000 in stock (Basic + Preferred alone is only ~60 parts in these groups).
+- Review and merge the everyday-parts PR (`npm run check` and `npm run build` pass).
 
 - Try the 14.4 V reverse-polarity case in the app (from the CLAW Studio sheet).
 
