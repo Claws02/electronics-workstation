@@ -16,7 +16,7 @@ export const PART_STATUSES = ["announced", "sampling", "orderable", "crowdfundin
 export type PartStatus = (typeof PART_STATUSES)[number];
 
 /** Coarse group used for filtering and the Learn deck. */
-export const PART_GROUPS = ["mcu", "rf", "sensor", "imu", "power", "motor-driver", "mosfet", "fpga-soc", "compute", "passive", "interconnect", "other"] as const;
+export const PART_GROUPS = ["mcu", "rf", "sensor", "imu", "power", "motor-driver", "mosfet", "bjt", "led", "switch", "fpga-soc", "compute", "passive", "interconnect", "other"] as const;
 export type PartGroup = (typeof PART_GROUPS)[number];
 
 export const PART_KINDS = ["chip", "module", "board", "kit"] as const;

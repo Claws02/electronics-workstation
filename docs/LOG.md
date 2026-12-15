@@ -3,6 +3,12 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-15 · Everyday parts: transistors, LEDs, switches, passives, boards, modules
+
+- **Did:** Added groups `bjt`, `led` and `switch` with standard fields, and gave `passive` its fields (`types.ts`, `fields.ts`, `query.ts` labels). Added 21 hand-checked base rows: 2 BJTs (PN2222ATA, 2N3904BU), 2 through-hole MOSFETs (2N7000TA, IRLZ44NPBF), 4 white LEDs, 4 switches, 2 Pololu 5 V step-down modules, an MCP1700 LDO, 3 dev boards (ESP32-DevKitC-32E, Pico 2, XIAO ESP32C3), 2 carbon-film resistors and a 100 nF X7R capacitor. Purpose: the CLAW design workshop's new part picker chooses each slot of a build from this file.
+- **Verified:** Every value read from DigiKey (or Pololu, Adafruit, Espressif, Raspberry Pi) and the maker's datasheet in this session; stored page copies carry the copy's date, undated copies have `c: 1`. Rows checked with a script against the parser's rules (ids, sorting, standard keys, quiz answers grounded in the row). `npm run check` (285 tests) and `npm run build` pass after `npm ci` (Caleb okayed the install).
+- **Left:** 100 kΩ resistor, 6 × AA holder, a 12 mm panel latching button, a US price for the capacitor; a few unknown fields (listed by the parser's warnings).
+
 ## 2026-12-12 · Bulk LCSC catalog tier
 
 - **Did:** Added `data/lcsc.jsonl`, a separate compact file of 1,209 JLC assembly parts from the jlcparts catalog (built 2026-12-12): every Basic and Preferred part in the seven standard-field groups plus Extended parts with ≥20,000 in stock (MOSFET 606, power 508, MCU 33, sensor 26, motor driver 20, RF 8, IMU 8). Mapping and parser in `src/domain/partsdb/lcsc.ts` / `lcscMap.ts`, rebuild with `npm run lcsc:import`, shown as an **LCSC catalog** tab on the Parts database page (own 428 KB chunk, loaded on demand). `data/parts.jsonl` unchanged (68 KB).
