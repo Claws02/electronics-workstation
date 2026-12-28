@@ -7,7 +7,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## In flight
 
-- Watch parts in their own file (`data/watch.jsonl`): pull request open, waiting on Caleb's merge. Merge it before the matching claw-research-lab PR (the export change).
+- One shared parts list (`data/list.json`, branch `claude/shared-parts-list`): pull request open, waiting on Caleb's merge. The design workshop and the Ask page already read the same `data/` files.
 
 ## Next up (ranked)
 
@@ -23,11 +23,13 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 - Parts database: recheck prices dated October 2026 (`docs/PARTS_DB.md`).
 - LCSC tier: rerun `npm run lcsc:import` now and then (stock and prices are a Dec 12, 2026 snapshot); maybe a "Find parts" link into the LCSC table for the matching group; maybe flag values where LCSC's parametric data and description disagree.
 
+- Let parts typed into the app be shared to the list (they stay in one browser today).
+
 - Phase 2.5 backend; replace demo seed values with source-verified records (`docs/ROADMAP.md`).
 
 ## Waiting on Caleb
 
-- Merge the watch-file PR here, then the export PR in claw-research-lab, before the next weekly components watch run.
+- Merge the shared parts list PR.
 
 - Try the 14.4 V reverse-polarity case in the app (from the CLAW Studio sheet).
 
