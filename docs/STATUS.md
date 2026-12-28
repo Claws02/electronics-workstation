@@ -7,7 +7,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## In flight
 
-- One shared parts list (`data/list.json`, branch `claude/shared-parts-list`): pull request open, waiting on Caleb's merge. The design workshop and the Ask page already read the same `data/` files.
+- Job card (branch `claude/job-card`): pull request open, waiting on Caleb's merge. The design workshop already reads and writes the same cards.
 
 ## Next up (ranked)
 
@@ -25,11 +25,13 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 - Let parts typed into the app be shared to the list (they stay in one browser today).
 
+- Job card: let a workshop pick go straight onto a block's shortlist (needs parts-database rows and catalog records to share ids).
+
 - Phase 2.5 backend; replace demo seed values with source-verified records (`docs/ROADMAP.md`).
 
 ## Waiting on Caleb
 
-- Merge the shared parts list PR.
+- Merge the job card PR, then try Share card and a card link on the iPhone.
 
 - Try the 14.4 V reverse-polarity case in the app (from the CLAW Studio sheet).
 

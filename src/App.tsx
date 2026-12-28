@@ -5,6 +5,7 @@ import { getArchitecture } from "./domain/design/architectures";
 import { schemaRegistry } from "./domain/schema";
 import ComparePage from "./ui/pages/ComparePage";
 import DataPage from "./ui/pages/DataPage";
+import JobPage from "./ui/pages/JobPage";
 import LearnPage from "./ui/pages/LearnPage";
 import PartFormPage from "./ui/pages/PartFormPage";
 import PartsDbPage from "./ui/pages/PartsDbPage";
@@ -124,6 +125,7 @@ export default function App() {
         {route.page === "learn" && <LearnPage navigate={navigate} />}
         {route.page === "roadmap" && <RoadmapPage />}
         {route.page === "data" && <DataPage store={store} />}
+        {route.page === "job" && <JobPage key={route.code ?? "open"} store={store} navigate={navigate} code={route.code} />}
 
         <footer><span>CIRCUIT INTELLIGENCE WORKSTATION</span><span>Engineering decisions require primary-source verification.</span></footer>
       </main>
@@ -144,5 +146,6 @@ function pageTitle(route: Route, projects: { id: string; name: string }[]): stri
     case "learn": return "Learn";
     case "roadmap": return "Roadmap";
     case "data": return "Your data";
+    case "job": return "Job card";
   }
 }

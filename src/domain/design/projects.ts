@@ -1,4 +1,5 @@
 import type { SelectionDecision } from "./decisions";
+import type { ProjectJob } from "./job";
 import type { PowerRailInputs } from "./powerRail";
 
 /**
@@ -24,6 +25,8 @@ export interface Project {
   powerRails: Record<string, PowerRailInputs>;
   /** The part chosen per subsystem id, with a snapshot of why (see decisions.ts). */
   decisions: Record<string, SelectionDecision>;
+  /** Job card history and the design workshop's results (see job.ts). Absent until a card is shared or opened. */
+  job?: ProjectJob;
   createdAt: string;
   updatedAt: string;
 }

@@ -16,6 +16,7 @@ Requirements-first electronics component selection workstation. React + TS + Vit
 - `src/domain/design/decisions.ts` (choose a part: requirements + verdict snapshot, drift) and `selection.ts` (`activeRequirements`: sized rail → edited → template).
 - `src/domain/contracts/`: DB row contracts + mappers (`CONTRACT_VERSION`, `ENGINE_VERSION`); `db/migrations/*.sql` tested with PGlite in `contracts/__tests__/postgres.test.ts`.
 - `src/ui/state/backup.ts`: backup file (export / parse / merge / replace), same validation as `persist.ts`; `APP_VERSION` lives here.
+- `src/domain/design/job.ts` (three-way merge, shared with the design workshop through `data/jobcard/cases.json`), `src/ui/state/jobCard.ts` (card file: make / parse / preview / open), `jobCardCode.ts` (one-line text and link form), `projectClean.ts` (project validation shared by saved state, backups and cards). UI: `JobPage.tsx`, `JobCardPanel.tsx`. Format: `docs/JOB_CARD.md`.
 - `src/domain/userParts.ts`: parts entered from datasheets (stored as text, rebuilt via `buildRecord`); `src/data/catalog.ts` merges them with the samples.
 - `src/data/sampleComponents.ts`: unverified seed records authored as source text (`q("4.5 V", "rec_min")`), resolved at load.
 - `src/data/datasheetParts.ts`: real parts transcribed from manufacturer datasheets (revision + "p.N" note per value, confidence unverified). Never add values from memory; P-channel values are magnitudes except the signed V_GS window.
@@ -37,6 +38,7 @@ Requirements-first electronics component selection workstation. React + TS + Vit
 - Add/change a category: `docs/ADDING_A_CATEGORY.md`
 - Product brief and guardrails: `docs/CONTINUATION_PROMPT.md` (long; read sections as needed)
 - Architecture/data model: `docs/ARCHITECTURE.md`
+- Job card format and merge rules: `docs/JOB_CARD.md` (change it together with the workshop's reader)
 - DB contracts, migrations, device → server import: `docs/DATA_MIGRATION.md`
 
 ## Don't read

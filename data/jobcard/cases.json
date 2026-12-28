@@ -1,0 +1,66 @@
+{
+  "about": "Merge cases that the workstation (Vitest) and the design workshop (Python) must both pass. Made-up projects only. Each side lists only the fields it sets; 'expect.core' lists the fields to check.",
+  "cases": [
+    {
+      "name": "each side changed a different field: both changes stay",
+      "base": { "name": "Soil sensor", "idea": "Garden sensor", "notes": { "mcu": "low sleep current" } },
+      "mine": { "name": "Garden soil sensor", "idea": "Garden sensor", "notes": { "mcu": "low sleep current" } },
+      "theirs": { "name": "Soil sensor", "idea": "Garden sensor", "notes": { "mcu": "low sleep current", "battery": "2 x AA" } },
+      "expect": { "core": { "name": "Garden soil sensor", "notes": { "mcu": "low sleep current", "battery": "2 x AA" } }, "incoming": ["notes.battery"], "kept": ["name"], "conflicts": [] }
+    },
+    {
+      "name": "both changed the same note: a conflict, mine stays until picked",
+      "base": { "name": "A", "idea": "", "notes": { "mcu": "old" } },
+      "mine": { "name": "A", "idea": "", "notes": { "mcu": "my words" } },
+      "theirs": { "name": "A", "idea": "", "notes": { "mcu": "their words" } },
+      "expect": { "core": { "notes": { "mcu": "my words" } }, "incoming": [], "kept": [], "conflicts": ["notes.mcu"] }
+    },
+    {
+      "name": "the same conflict, with the card's side picked",
+      "base": { "name": "A", "idea": "", "notes": { "mcu": "old" } },
+      "mine": { "name": "A", "idea": "", "notes": { "mcu": "my words" } },
+      "theirs": { "name": "A", "idea": "", "notes": { "mcu": "their words" } },
+      "picks": { "notes.mcu": "theirs" },
+      "expect": { "core": { "notes": { "mcu": "their words" } }, "conflicts": ["notes.mcu"] }
+    },
+    {
+      "name": "both made the same change: nothing to ask",
+      "base": { "name": "A", "idea": "x" },
+      "mine": { "name": "B", "idea": "x" },
+      "theirs": { "name": "B", "idea": "x" },
+      "expect": { "core": { "name": "B" }, "incoming": [], "kept": [], "conflicts": [] }
+    },
+    {
+      "name": "a note cleared on the card is cleared here when it wasn't touched here",
+      "base": { "name": "A", "idea": "", "notes": { "mcu": "old", "sensor": "keep" } },
+      "mine": { "name": "A", "idea": "", "notes": { "mcu": "old", "sensor": "keep" } },
+      "theirs": { "name": "A", "idea": "", "notes": { "mcu": "", "sensor": "keep" } },
+      "expect": { "core": { "notes": { "sensor": "keep" } }, "incoming": ["notes.mcu"], "kept": [], "conflicts": [] }
+    },
+    {
+      "name": "no earlier card: gaps fill from either side, differences are conflicts",
+      "base": null,
+      "mine": { "name": "A", "idea": "mine", "notes": { "mcu": "m" } },
+      "theirs": { "name": "A", "idea": "theirs", "notes": { "sensor": "t" } },
+      "expect": { "core": { "idea": "mine", "notes": { "mcu": "m", "sensor": "t" } }, "incoming": ["notes.sensor"], "kept": ["notes.mcu"], "conflicts": ["idea"] }
+    },
+    {
+      "name": "shortlists: one part added here, another removed on the card",
+      "base": { "name": "A", "idea": "", "shortlist": [{ "componentId": "p1", "subsystemId": "mcu", "addedAt": "1" }, { "componentId": "p2", "subsystemId": "mcu", "addedAt": "1" }] },
+      "mine": { "name": "A", "idea": "", "shortlist": [{ "componentId": "p1", "subsystemId": "mcu", "addedAt": "1" }, { "componentId": "p2", "subsystemId": "mcu", "addedAt": "1" }, { "componentId": "p3", "subsystemId": "mcu", "addedAt": "2" }] },
+      "theirs": { "name": "A", "idea": "", "shortlist": [{ "componentId": "p1", "subsystemId": "mcu", "addedAt": "1" }] },
+      "expect": { "shortlist": ["mcu|p1", "mcu|p3"], "incoming": ["shortlist.mcu"], "kept": ["shortlist.mcu"], "conflicts": [] }
+    },
+    {
+      "name": "a part chosen on the card stays on the shortlist even if it was removed here",
+      "base": { "name": "A", "idea": "", "shortlist": [{ "componentId": "p1", "subsystemId": "mcu", "addedAt": "1" }] },
+      "mine": { "name": "A", "idea": "", "shortlist": [] },
+      "theirs": {
+        "name": "A", "idea": "",
+        "shortlist": [{ "componentId": "p1", "subsystemId": "mcu", "addedAt": "1" }],
+        "decisions": { "mcu": { "id": "d1", "subsystemId": "mcu", "componentId": "p1", "componentLabel": "Maker P1", "categoryId": "mcu", "schemaVersion": "1", "note": "é ✓", "decidedAt": "2", "requirements": [], "verdict": "qualified", "score": 1.0, "checks": [] } }
+      },
+      "expect": { "shortlist": ["mcu|p1"], "incoming": ["decisions.mcu"], "conflicts": [] }
+    }
+  ]
+}

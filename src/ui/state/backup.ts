@@ -85,7 +85,7 @@ export interface MergeReport { added: BackupCounts; updated: { projects: number;
 
 const zero = (): BackupCounts => ({ projects: 0, userParts: 0, requirementSets: 0, compareIds: 0, decisions: 0 });
 
-function mergeById<T extends { id: string; updatedAt: string }>(local: T[], incoming: T[]): { list: T[]; added: number; updated: number; kept: number } {
+export function mergeById<T extends { id: string; updatedAt: string }>(local: T[], incoming: T[]): { list: T[]; added: number; updated: number; kept: number } {
   const byId = new Map(local.map((x) => [x.id, x]));
   let added = 0, updated = 0, kept = 0;
   for (const inc of incoming) {

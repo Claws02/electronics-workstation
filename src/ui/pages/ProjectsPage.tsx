@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, FolderOpen, Lightbulb, Plus } from "lucide-react";
+import { ArrowRight, ClipboardPaste, FolderOpen, Lightbulb, Plus } from "lucide-react";
 import { getArchitecture } from "../../domain/design/architectures";
 import { matchIdea } from "../../domain/design/matchIdea";
 import { createProject } from "../../domain/design/projects";
@@ -76,12 +76,13 @@ export default function ProjectsPage({ store, navigate }: { store: AppStore; nav
 
       <div className="section-head list-head">
         <h2>Your projects <span className="muted-count">{projects.length}</span></h2>
+        <button className="text-button" onClick={() => navigate({ page: "job" })}><ClipboardPaste size={15} /> Open a job card</button>
       </div>
       {projects.length === 0 ? (
         <div className="empty-card">
           <FolderOpen size={28} />
           <h3>No projects yet</h3>
-          <p>Describe an idea above. Projects are saved on this device only.</p>
+          <p>Describe an idea above. Projects are saved on this device only, until you share one as a job card.</p>
         </div>
       ) : (
         <ul className="project-list">
