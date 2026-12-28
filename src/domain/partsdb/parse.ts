@@ -122,3 +122,28 @@ export function parsePartsDb(text: string, knownCategory?: (id: string) => boole
   });
   return { rows, errors, warnings, bytes: new TextEncoder().encode(text).length };
 }
+
+/**
+ * Join parsed files into one database: the hand-made file (`data/parts.jsonl`) and the
+ * weekly watch's file (`data/watch.jsonl`). An id found in an earlier file wins; the later
+ * copy is reported as an error and left out. Issues keep their own file's line numbers,
+ * prefixed with the file name.
+ */
+export function combinePartsDbs(files: readonly { name: string; db: PartsDb }[]): PartsDb {
+  const rows: PartRow[] = [];
+  const errors: ParseIssue[] = [];
+  const warnings: ParseIssue[] = [];
+  const seen = new Set<string>();
+  let bytes = 0;
+  for (const { name, db } of files) {
+    bytes += db.bytes;
+    for (const e of db.errors) errors.push({ ...e, message: `${name}: ${e.message}` });
+    for (const w of db.warnings) warnings.push({ ...w, message: `${name}: ${w.message}` });
+    for (const r of db.rows) {
+      if (seen.has(r.id)) { errors.push({ line: 0, id: r.id, message: `${name}: duplicate id (already in an earlier file)` }); continue; }
+      seen.add(r.id);
+      rows.push(r);
+    }
+  }
+  return { rows, errors, warnings, bytes };
+}

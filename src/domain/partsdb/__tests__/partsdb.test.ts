@@ -7,6 +7,7 @@ import {
   MAX_ROW_BYTES,
   autoQuiz,
   buildQuiz,
+  combinePartsDbs,
   coverage,
   fieldLabel,
   priceAt,
@@ -33,6 +34,9 @@ import {
 } from "..";
 
 const DB_PATH = resolve(__dirname, "../../../../data/parts.jsonl");
+const WATCH_PATH = resolve(__dirname, "../../../../data/watch.jsonl");
+/** The watch file grows every week; past this, decide whether to prune old watch rows. */
+const WATCH_FILE_LIMIT = 512 * 1024;
 const known = (id: string) => schemaRegistry.latest(id) !== undefined;
 
 function row(extra: Partial<PartRow> = {}): PartRow {
@@ -54,9 +58,12 @@ function row(extra: Partial<PartRow> = {}): PartRow {
   return { ...base, ...extra };
 }
 
-describe("data/parts.jsonl (the real database)", () => {
-  const text = readFileSync(DB_PATH, "utf8");
-  const db = parsePartsDb(text, known);
+describe("data/parts.jsonl + data/watch.jsonl (the real database)", () => {
+  const handText = readFileSync(DB_PATH, "utf8");
+  const watchText = readFileSync(WATCH_PATH, "utf8");
+  const hand = parsePartsDb(handText, known);
+  const watch = parsePartsDb(watchText, known);
+  const db = combinePartsDbs([{ name: "parts.jsonl", db: hand }, { name: "watch.jsonl", db: watch }]);
 
   it("parses with no errors", () => {
     expect(db.errors).toEqual([]);
@@ -64,7 +71,17 @@ describe("data/parts.jsonl (the real database)", () => {
   });
 
   it("keeps every row compact", () => {
-    for (const line of text.split("\n").filter(Boolean)) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(MAX_ROW_BYTES);
+    for (const line of (handText + watchText).split("\n").filter(Boolean)) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(MAX_ROW_BYTES);
+  });
+
+  it("keeps watch rows in watch.jsonl and hand-made rows in parts.jsonl", () => {
+    expect(hand.rows.filter((r) => r.o === "watch").map((r) => r.id)).toEqual([]);
+    expect(watch.rows.filter((r) => r.o !== "watch").map((r) => r.id)).toEqual([]);
+    expect(watch.rows.length).toBeGreaterThan(0);
+  });
+
+  it("keeps the watch file under its size limit", () => {
+    expect(new TextEncoder().encode(watchText).length).toBeLessThan(WATCH_FILE_LIMIT);
   });
 
   it("has go-to parts to compare new ones against", () => {
@@ -85,9 +102,11 @@ describe("data/parts.jsonl (the real database)", () => {
     }
   });
 
-  it("sorts rows by id so diffs stay small", () => {
-    const ids = db.rows.map((r) => r.id);
-    expect(ids).toEqual([...ids].sort());
+  it("sorts each file's rows by id so diffs stay small", () => {
+    for (const f of [hand, watch]) {
+      const ids = f.rows.map((r) => r.id);
+      expect(ids).toEqual([...ids].sort());
+    }
   });
 });
 
@@ -126,6 +145,17 @@ describe("validateRow", () => {
   it("checks ws against the workstation's categories", () => {
     expect(validateRow(row({ ws: "microcontroller" }), known)).toEqual([]);
     expect(validateRow(row({ ws: "flux-capacitor" }), known)).toContain('ws "flux-capacitor" is not a workstation category');
+  });
+});
+
+describe("combinePartsDbs", () => {
+  it("joins files, keeps the first copy of an id and names the file in each issue", () => {
+    const a = parsePartsDb([JSON.stringify(row()), "{nope"].join("\n"));
+    const b = parsePartsDb([JSON.stringify(row()), JSON.stringify(row({ id: "acme-x2", mpn: "X2" }))].join("\n"));
+    const db = combinePartsDbs([{ name: "parts.jsonl", db: a }, { name: "watch.jsonl", db: b }]);
+    expect(db.rows.map((r) => r.id)).toEqual(["acme-x1", "acme-x2"]);
+    expect(db.errors.map((e) => e.message)).toEqual(["parts.jsonl: not valid JSON", "watch.jsonl: duplicate id (already in an earlier file)"]);
+    expect(db.bytes).toBe(a.bytes + b.bytes);
   });
 });
 

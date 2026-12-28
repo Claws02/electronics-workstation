@@ -14,7 +14,7 @@ export type Route =
   | { page: "roadmap" }
   /** One card per new part: specs, cost, a quiz and a build challenge. */
   | { page: "learn" }
-  /** The compact parts database (data/parts.jsonl): what's new, cost and lead time. tier "lcsc" = the bulk LCSC catalog (data/lcsc.jsonl). */
+  /** The compact parts database (data/parts.jsonl + data/watch.jsonl): what's new, cost and lead time. tier "lcsc" = the bulk LCSC catalog (data/lcsc.jsonl). */
   | { page: "db"; grp?: string; ws?: string; tier?: "lcsc" }
   /** Backup, restore and what is stored on this device. */
   | { page: "data" };

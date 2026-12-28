@@ -3,11 +3,17 @@
 Newest first. One entry per piece of work, written in the same PR as the work:
 what was done, how it was checked, and what's left. Plans live in [`STATUS.md`](STATUS.md).
 
+## 2026-12-28 · Watch parts get their own file
+
+- **Did:** Moved the 18 weekly-watch rows out of `data/parts.jsonl` into a new `data/watch.jsonl`. The app joins the two at build time with a new `combinePartsDbs` (`src/domain/partsdb/parse.ts`, used in `src/data/partsDb.ts`); an id in both files is reported and the hand-made copy wins. Tests now check both files, that each holds only its own kind of row, and a 512 KB limit on the watch file. `docs/PARTS_DB.md` updated. Caleb chose this over raising the 100 KB limit (Dec 28).
+- **Verified:** `npm run check` (288 tests, 3 new) and `npm run build` pass; the built bundle contains both a watch row and a go-to row. `parts.jsonl` is now 80,758 bytes, `watch.jsonl` 21,641.
+- **Left:** Merge this before the components-watch export change in claw-research-lab (its PR writes `watch.jsonl`). `npm run qa:mobile` not run (no UI change; no Chromium here).
+
 ## 2026-12-28 · Parts DB: components watch catch-up
 
 - **Did:** Parts DB: +9 new parts, 0 repriced (components watch, Dec 12 to Dec 28). `data/parts.jsonl` rows from the watch replaced by `watch.py export` from claw-research-lab; go-to rows untouched. New: Synaptics SYN4780, Nordic nRF93M1-LABA and nRF91M1, Seeed XIAO CH32X035, Arduino UNO UWB Shield, Unexpected Maker FeatherS31[D], YoupSpace AstroNav Nano, LILYGO T-CAN485 C5, Efinix TI125F225C-DK.
 - **Verified:** `npx vitest run src/domain/partsdb` (56 tests) and `npm run check` (285 tests) pass.
-- **Left:** `data/parts.jsonl` is now 102,399 bytes against the 102,400-byte guard in `lcsc.test.ts` ("leaves the hand-checked parts file small and separate"). The first export was 103,903 bytes and failed it; I shortened the new rows' use cases and notes in the watch log to fit. The next watch run will cross the guard unless the limit, or where watch rows live, changes.
+- **Left:** `data/parts.jsonl` reached 102,399 bytes against the 102,400-byte guard in `lcsc.test.ts`; fixed by the entry above (watch rows moved to their own file).
 
 ## 2026-12-15 · Everyday parts: transistors, LEDs, switches, passives, boards, modules
 

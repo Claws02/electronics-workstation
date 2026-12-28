@@ -1,4 +1,4 @@
-# Parts database (`data/parts.jsonl`)
+# Parts database (`data/parts.jsonl` + `data/watch.jsonl`)
 
 A small, text-only database of parts: what's new from the weekly components watch, plus go-to parts to compare them against. It feeds two pages in the app: **Parts database** (`#/db`) and **Learn** (`#/learn`). Find parts shows a "newer parts in this category" banner when the watch has found something for that category.
 
@@ -6,15 +6,17 @@ A small, text-only database of parts: what's new from the weekly components watc
 
 | `o` | Meaning | Written by |
 |---|---|---|
-| `watch` | Found by the weekly components watch | `claw-research-lab`: `python3 components/_kit/watch.py export --db <this file>` (never edit these by hand; the next export overwrites them) |
+| `watch` | Found by the weekly components watch. Lives in `data/watch.jsonl` | `claw-research-lab`: `python3 components/_kit/watch.py export --db data/parts.jsonl` writes `data/watch.jsonl` beside it (never edit it by hand; the next export overwrites it) |
 | `base` | A go-to part, so new ones have something to compare against | By hand, from the maker's page and a distributor page |
 | `design` | A part picked for one of Caleb's designs | By hand |
 
-The export keeps every `base` and `design` row and replaces the `watch` rows. A watch row whose id matches a hand-made row is skipped.
+Two files, one database. `data/parts.jsonl` holds the hand-made rows (`base`, `design`) and stays under 100 KB; `data/watch.jsonl` holds the watch rows and grows every week (the tests stop it at 512 KB, the point to decide whether to prune old watch rows). The app joins them at build time (`combinePartsDbs`); an id in both files is an error and the `parts.jsonl` copy wins.
+
+The export rewrites `data/watch.jsonl` from the watch log and leaves `parts.jsonl` alone, except that it moves any `watch` row it finds there into `watch.jsonl`. A watch part whose id matches a hand-made row is skipped.
 
 ## Row format
 
-One JSON object per line, sorted by `id`, compact separators. Short keys keep the file small (61 parts ≈ 70 KB, about 1.1 KB a part; one row must stay under 3,000 bytes).
+One JSON object per line, sorted by `id` within each file, compact separators. Short keys keep the files small (about 1.1 KB a part; one row must stay under 3,000 bytes). On Dec 28, 2026: 73 hand-made parts in `parts.jsonl` (about 80 KB) and 18 watch parts in `watch.jsonl` (about 22 KB).
 
 | Key | Holds |
 |---|---|
@@ -75,7 +77,7 @@ Coverage ("N/M fields known" on each card) counts these plus datasheet, price at
 
 ## Checks
 
-- `npx vitest run src/domain/partsdb` validates the real files (`parts.jsonl` here; `lcsc.jsonl` in the LCSC section above) (every row, sizes, quiz grounding, workstation categories, and that every go-to part has standard keys, a datasheet and an offer unless it's end-of-life) plus the query, price and Learn logic. It runs inside `npm run check`.
+- `npx vitest run src/domain/partsdb` validates the real files (`parts.jsonl` and `watch.jsonl` here, including that each holds only its own kind of row; `lcsc.jsonl` in the LCSC section above) (every row, sizes, quiz grounding, workstation categories, and that every go-to part has standard keys, a datasheet and an offer unless it's end-of-life) plus the query, price and Learn logic. It runs inside `npm run check`.
 - The watch's own `python3 components/_kit/watch.py selftest` checks the export side.
 
 ## Bulk LCSC tier (`data/lcsc.jsonl`)

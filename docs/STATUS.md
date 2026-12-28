@@ -7,7 +7,7 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## In flight
 
-- Nothing open. Everyday parts merged (PR #13), LCSC tier merged Dec 12 (PR #12). Components watch catch-up added 9 watch rows on Dec 28.
+- Watch parts in their own file (`data/watch.jsonl`): pull request open, waiting on Caleb's merge. Merge it before the matching claw-research-lab PR (the export change).
 
 ## Next up (ranked)
 
@@ -27,13 +27,13 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## Waiting on Caleb
 
-- Decide how the parts file grows: `data/parts.jsonl` is at its 100 KB test guard (102,399 of 102,400 bytes), so the next weekly watch export will fail it. Options: raise the guard, or move watch rows to their own file.
+- Merge the watch-file PR here, then the export PR in claw-research-lab, before the next weekly components watch run.
 
 - Try the 14.4 V reverse-polarity case in the app (from the CLAW Studio sheet).
 
 ## Known issues
 
-- `data/parts.jsonl` is at the 100 KB guard in `lcsc.test.ts` (see Waiting on Caleb).
+- `data/watch.jsonl` has a 512 KB test limit; at about 10 parts a week it reaches that in roughly a year, the point to decide whether to prune old watch rows.
 
 - LCSC values are the seller's data, unverified; standard labels say "max" where LCSC doesn't say typical or max (noted on the tab).
 
