@@ -14,6 +14,23 @@ Two files, one database. `data/parts.jsonl` holds the hand-made rows (`base`, `d
 
 The export rewrites `data/watch.jsonl` from the watch log and leaves `parts.jsonl` alone, except that it moves any `watch` row it finds there into `watch.jsonl`. A watch part whose id matches a hand-made row is skipped.
 
+## One list for every tool
+
+The `data/` folder on `main` is the only parts list. Nothing else keeps its own parts:
+
+| Tool | How it reads the list |
+|---|---|
+| This app | Bundles the files at build time, so each merge to `main` puts them on the site |
+| CLAW design workshop (part picker) | Downloads the newest `main` at the start of every job that picks parts. If GitHub can't be reached it uses its last good copy and the review page says so |
+| "Ask the parts database" page | Holds a copy made when the page is updated, because a claude.ai page can't fetch from other sites. It shows the list's date and warns when the copy is over 14 days old |
+
+`data/list.json` is where the other tools start. It names every file of the list, its format, every part group and the label of every field, so a new file or group reaches them without a change to their code. (On Dec 28 the watch rows moved to their own file; a tool with the old file names built in would have dropped those 18 parts without an error.)
+
+- It is generated from `src/domain/partsdb/list.ts`: run `npm run parts:list` after changing a group, a standard field or the set of files. A test fails until you do, and also if a `data/*.jsonl` file isn't listed or the app doesn't bundle it.
+- It holds no counts, dates or hashes, so the weekly watch export doesn't have to touch it.
+- Raise `PARTS_LIST_VERSION` only for a change that would break a reader. Readers refuse a version they don't know and keep their last good copy.
+- Parts typed into the app from a datasheet (`src/domain/userParts.ts`) stay in that browser and aren't part of the list yet.
+
 ## Row format
 
 One JSON object per line, sorted by `id` within each file, compact separators. Short keys keep the files small (about 1.1 KB a part; one row must stay under 3,000 bytes). On Dec 28, 2026: 73 hand-made parts in `parts.jsonl` (about 80 KB) and 18 watch parts in `watch.jsonl` (about 22 KB).

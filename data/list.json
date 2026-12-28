@@ -1,0 +1,170 @@
+{
+  "fmt": "claw-parts-list",
+  "v": 1,
+  "files": [
+    {
+      "name": "parts.jsonl",
+      "format": "rows",
+      "holds": "Hand-checked go-to and design parts"
+    },
+    {
+      "name": "watch.jsonl",
+      "format": "rows",
+      "holds": "New parts from the weekly components watch"
+    },
+    {
+      "name": "lcsc.jsonl",
+      "format": "lcsc",
+      "holds": "LCSC catalog parts (seller's data, not checked against datasheets)"
+    }
+  ],
+  "common": {
+    "pkg": "Package",
+    "temp": "Operating temperature"
+  },
+  "lcscExtra": {
+    "drop": "Dropout voltage",
+    "sby": "Standby current (as LCSC lists it)",
+    "vgs": "Gate-source voltage rating"
+  },
+  "groups": {
+    "mcu": {
+      "name": "Microcontrollers",
+      "fields": {
+        "core": "Core",
+        "clk": "Max clock",
+        "flash": "Flash",
+        "ram": "RAM",
+        "vdd": "Supply voltage",
+        "io": "I/O pins",
+        "conn": "Interfaces"
+      }
+    },
+    "rf": {
+      "name": "RF & wireless",
+      "fields": {
+        "band": "Frequency",
+        "mod": "Modulation / protocol",
+        "rate": "Max data rate",
+        "txp": "Max TX power",
+        "sens": "RX sensitivity",
+        "rxi": "RX current",
+        "vdd": "Supply voltage",
+        "iface": "Host interface"
+      }
+    },
+    "sensor": {
+      "name": "Sensors",
+      "fields": {
+        "meas": "Measures",
+        "range": "Range",
+        "acc": "Accuracy",
+        "res": "Resolution or noise",
+        "idd": "Supply current",
+        "vdd": "Supply voltage",
+        "iface": "Interface"
+      }
+    },
+    "imu": {
+      "name": "IMUs",
+      "fields": {
+        "axes": "Sensors",
+        "gfs": "Gyro range",
+        "afs": "Accel range",
+        "gn": "Gyro noise density",
+        "an": "Accel noise density",
+        "idd": "Supply current",
+        "vdd": "Supply voltage",
+        "iface": "Interface"
+      }
+    },
+    "power": {
+      "name": "Power",
+      "fields": {
+        "topo": "Type",
+        "vin": "Input voltage",
+        "vout": "Output voltage",
+        "iout": "Output current",
+        "fsw": "Switching frequency",
+        "iq": "Quiescent current"
+      }
+    },
+    "motor-driver": {
+      "name": "Motor drivers",
+      "fields": {
+        "mtype": "Motor type",
+        "vm": "Motor supply",
+        "iout": "Output current",
+        "cfg": "Output stage",
+        "ctrl": "Control interface"
+      }
+    },
+    "mosfet": {
+      "name": "MOSFETs",
+      "fields": {
+        "pol": "Channel",
+        "vds": "Drain-source voltage",
+        "id": "Continuous drain current",
+        "rds": "On-resistance (max)",
+        "vgsth": "Gate threshold (max)",
+        "qg": "Gate charge (max)"
+      }
+    },
+    "bjt": {
+      "name": "Bipolar transistors",
+      "fields": {
+        "pol": "Polarity",
+        "vceo": "Collector-emitter voltage (max)",
+        "ic": "Collector current (max)",
+        "hfe": "DC current gain (min)",
+        "vcesat": "Saturation voltage (max)",
+        "pd": "Power dissipation (max)"
+      }
+    },
+    "led": {
+      "name": "LEDs",
+      "fields": {
+        "color": "Color / color temperature",
+        "vf": "Forward voltage",
+        "if": "Current (test / max)",
+        "lum": "Luminous intensity",
+        "angle": "Viewing angle"
+      }
+    },
+    "switch": {
+      "name": "Switches & buttons",
+      "fields": {
+        "stype": "Type",
+        "circ": "Circuit",
+        "rating": "Contact rating",
+        "mount": "Mounting",
+        "life": "Rated life"
+      }
+    },
+    "fpga-soc": {
+      "name": "FPGAs & SoCs",
+      "fields": {}
+    },
+    "compute": {
+      "name": "Compute boards & modules",
+      "fields": {}
+    },
+    "passive": {
+      "name": "Passives",
+      "fields": {
+        "ptype": "Type",
+        "val": "Value",
+        "tol": "Tolerance",
+        "rating": "Power or voltage rating"
+      }
+    },
+    "interconnect": {
+      "name": "Connectors",
+      "fields": {}
+    },
+    "other": {
+      "name": "Other",
+      "fields": {}
+    }
+  }
+}
