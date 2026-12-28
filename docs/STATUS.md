@@ -1,13 +1,13 @@
 # Status: electronics-workstation
 
-**Updated:** 2026-12-15 · **State:** Active
+**Updated:** 2026-12-28 · **State:** Active
 **One line:** A requirements-first electronics component selection and comparison workstation (frontend and domain model prototype, 0.6.0).
 
 This is the hand-off. Read it first; update it in the same PR as the work (see `CLAUDE.md`, Session protocol). History goes in [`LOG.md`](LOG.md).
 
 ## In flight
 
-- Everyday parts (21 rows, new groups bjt, led, switch; passive fields): pull request open, waiting on Caleb's review. The LCSC tier merged Dec 12 (PR #12).
+- Nothing open. Everyday parts merged (PR #13), LCSC tier merged Dec 12 (PR #12). Components watch catch-up added 9 watch rows on Dec 28.
 
 ## Next up (ranked)
 
@@ -27,11 +27,13 @@ This is the hand-off. Read it first; update it in the same PR as the work (see `
 
 ## Waiting on Caleb
 
-- Review and merge the everyday-parts PR (`npm run check` and `npm run build` pass).
+- Decide how the parts file grows: `data/parts.jsonl` is at its 100 KB test guard (102,399 of 102,400 bytes), so the next weekly watch export will fail it. Options: raise the guard, or move watch rows to their own file.
 
 - Try the 14.4 V reverse-polarity case in the app (from the CLAW Studio sheet).
 
 ## Known issues
+
+- `data/parts.jsonl` is at the 100 KB guard in `lcsc.test.ts` (see Waiting on Caleb).
 
 - LCSC values are the seller's data, unverified; standard labels say "max" where LCSC doesn't say typical or max (noted on the tab).
 
