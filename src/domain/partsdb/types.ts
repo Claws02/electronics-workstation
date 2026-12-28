@@ -1,6 +1,6 @@
 /**
  * Parts DB: a compact, one-line-per-part record of new and go-to parts, with
- * cost and lead-time snapshots. Source of truth is `data/parts.jsonl` (one JSON
+ * cost and lead-time snapshots. Source of truth is `data/parts.jsonl` plus `data/watch.jsonl` (one JSON
  * object per line, short keys, so the file stays small and diffs stay readable).
  *
  * This is a tracking layer, not the evaluated catalog: specs are kept as source
