@@ -2,6 +2,7 @@ import type { Project } from "../../domain/design/projects";
 import type { DisclosureLevel as DetailLevel } from "../../domain/schema/types";
 import type { Requirement } from "../../domain/types";
 import type { UserPartInput } from "../../domain/userParts";
+import { cleanDecisions, cleanJob, isProject, isRecord, isRequirement } from "./projectClean";
 
 /**
  * On-device persistence (localStorage). Versioned so a future format change can
@@ -41,35 +42,9 @@ export interface LoadResult {
   corruptRaw?: string;
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-
-function isProject(v: unknown): v is Project {
-  return isRecord(v) && typeof v.id === "string" && typeof v.name === "string" && typeof v.idea === "string" && Array.isArray(v.shortlist);
-}
-
-function isRequirement(v: unknown): v is Requirement {
-  const num = (x: unknown) => x === undefined || (typeof x === "number" && Number.isFinite(x));
-  return isRecord(v) && typeof v.paramKey === "string" && typeof v.required === "boolean" && typeof v.weight === "number" &&
-    num(v.value) && num(v.min) && num(v.max) && (v.options === undefined || Array.isArray(v.options));
-}
-
 function isUserPartInput(v: unknown): v is UserPartInput {
   return isRecord(v) && typeof v.id === "string" && typeof v.categoryId === "string" && typeof v.manufacturer === "string" &&
     typeof v.manufacturerPartNumber === "string" && typeof v.datasheetUrl === "string" && isRecord(v.specs);
-}
-
-function isDecision(v: unknown): boolean {
-  return isRecord(v) && typeof v.id === "string" && typeof v.subsystemId === "string" && typeof v.componentId === "string" &&
-    typeof v.componentLabel === "string" && typeof v.verdict === "string" && typeof v.decidedAt === "string" &&
-    Array.isArray(v.requirements) && Array.isArray(v.checks);
-}
-
-/** Keep only well-formed decisions, keyed by their own building block. */
-function cleanDecisions(raw: unknown): Project["decisions"] {
-  if (!isRecord(raw)) return {};
-  const out: Project["decisions"] = {};
-  for (const d of Object.values(raw)) if (isDecision(d)) out[(d as Project["decisions"][string]).subsystemId] = d as Project["decisions"][string];
-  return out;
 }
 
 function cleanIntake(raw: unknown): Record<string, SavedIntake> {
@@ -120,7 +95,11 @@ export function parsePersisted(raw: string | null): LoadResult {
   const dropped = Array.isArray(data.projects) ? data.projects.length - projects.length : 0;
   const state: PersistedState = {
     version: STATE_VERSION,
-    projects: projects.map((p) => ({ ...p, notes: isRecord(p.notes) ? p.notes : {}, powerRails: isRecord(p.powerRails) ? p.powerRails : {}, decisions: cleanDecisions(p.decisions) })),
+    projects: projects.map(({ job, ...p }) => {
+      const clean: Project = { ...p, notes: isRecord(p.notes) ? p.notes : {}, powerRails: isRecord(p.powerRails) ? p.powerRails : {}, decisions: cleanDecisions(p.decisions) };
+      const history = cleanJob(job);
+      return history ? { ...clean, job: history } : clean;
+    }),
     compareIds: Array.isArray(data.compareIds) ? data.compareIds.filter((x): x is string => typeof x === "string") : [],
     categoryRequirements: isRecord(data.categoryRequirements) ? cleanRequirements(data.categoryRequirements) : {},
     userParts: Array.isArray(data.userParts) ? data.userParts.filter(isUserPartInput) : [],

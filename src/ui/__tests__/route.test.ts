@@ -12,6 +12,8 @@ describe("hash routes", () => {
     { page: "reference", id: "multirotor-drone" },
     { page: "roadmap" },
     { page: "learn" },
+    { page: "job" },
+    { page: "job", code: "claw-job.1.0a1b2c3d.z.AbC-_9" },
     { page: "db" },
     { page: "db", grp: "imu", ws: "imu" },
     { page: "db", tier: "lcsc", grp: "mosfet" }
@@ -26,6 +28,7 @@ describe("hash routes", () => {
 
   it("maps detail pages to their nav section", () => {
     expect(navSection({ page: "project", id: "x" })).toBe("projects");
+    expect(navSection({ page: "job" })).toBe("projects");
     expect(navSection({ page: "reference", id: "x" })).toBe("references");
   });
 });

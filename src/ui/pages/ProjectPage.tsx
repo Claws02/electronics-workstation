@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Calculator, CheckCircle2, Search, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Calculator, CheckCircle2, Search, Trash2, X } from "lucide-react";
 import { buildCatalog } from "../../data/catalog";
 import { getArchitecture, REFERENCE_ARCHITECTURES, type Subsystem } from "../../domain/design/architectures";
 import { matchIdea } from "../../domain/design/matchIdea";
@@ -11,6 +11,7 @@ import { evaluateCandidate } from "../../domain/evaluate";
 import { schemaRegistry } from "../../domain/schema";
 import type { ComponentRecord, Requirement } from "../../domain/types";
 import { Notice, SearchLinks, StatusPill } from "../components/common";
+import JobCardPanel from "../components/JobCardPanel";
 import type { Route } from "../route";
 import type { AppStore } from "../state/useAppState";
 
@@ -50,6 +51,10 @@ export default function ProjectPage({ store, navigate, id }: { store: AppStore; 
       <label className="field-label" htmlFor="project-idea">THE IDEA</label>
       <textarea id="project-idea" className="usecase-input" rows={2} value={project.idea} onChange={(e) => save((p) => ({ ...p, idea: e.target.value }))} />
 
+      <button className="text-button job-jump" onClick={() => document.getElementById("job-card-title")?.scrollIntoView({ block: "start" })}>
+        <ArrowDown size={15} /> Job card{project.job?.results ? `: ${project.job.results.verdict.toLowerCase().replace("cad", "CAD")}` : ""}
+      </button>
+
       <ArchitecturePicker project={project} onPick={(architectureId) => save((p) => ({ ...p, architectureId }))} />
 
       {arch && (
@@ -80,6 +85,8 @@ export default function ProjectPage({ store, navigate, id }: { store: AppStore; 
           </div>
         </>
       )}
+
+      <JobCardPanel store={store} project={project} navigate={navigate} />
 
       <button className="danger-button" onClick={remove}><Trash2 size={15} /> Delete project</button>
     </section>

@@ -16,6 +16,8 @@ export type Route =
   | { page: "learn" }
   /** The compact parts database (data/parts.jsonl + data/watch.jsonl): what's new, cost and lead time. tier "lcsc" = the bulk LCSC catalog (data/lcsc.jsonl). */
   | { page: "db"; grp?: string; ws?: string; tier?: "lcsc" }
+  /** Open a job card: from a link (code), a paste or a file. */
+  | { page: "job"; code?: string }
   /** Backup, restore and what is stored on this device. */
   | { page: "data" };
 
@@ -51,6 +53,8 @@ export function parseRoute(hash: string): Route {
       return { page: "roadmap" };
     case "data":
       return { page: "data" };
+    case "job":
+      return { page: "job", code: params.get("card") ?? undefined };
     case "learn":
       return { page: "learn" };
     case "db":
@@ -93,6 +97,8 @@ export function formatRoute(route: Route): string {
       return "#/roadmap";
     case "data":
       return "#/data";
+    case "job":
+      return route.code ? `#/job?card=${encodeURIComponent(route.code)}` : "#/job";
     case "learn":
       return "#/learn";
     case "db": {
@@ -108,7 +114,7 @@ export function formatRoute(route: Route): string {
 
 /** Which top-level navigation item a route belongs to. */
 export function navSection(route: Route): "projects" | "parts" | "db" | "learn" | "compare" | "references" | "roadmap" | "data" {
-  if (route.page === "project") return "projects";
+  if (route.page === "project" || route.page === "job") return "projects";
   if (route.page === "reference") return "references";
   if (route.page === "partForm") return "parts";
   return route.page;

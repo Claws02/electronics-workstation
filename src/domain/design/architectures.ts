@@ -474,3 +474,8 @@ export const REFERENCE_ARCHITECTURES: readonly ReferenceArchitecture[] = [
 export function getArchitecture(id: string | undefined): ReferenceArchitecture | undefined {
   return REFERENCE_ARCHITECTURES.find((a) => a.id === id);
 }
+
+/** A reference design's name, or its id when this version doesn't know it. */
+export function architectureLabel(id: string): string {
+  return getArchitecture(id)?.name ?? id;
+}
